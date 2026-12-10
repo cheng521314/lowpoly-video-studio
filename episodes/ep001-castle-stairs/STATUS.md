@@ -85,3 +85,43 @@ S1、S6 优先把螺旋轮廓、柱子和落脚点纳入竖屏，人物占比低
 顺时针、异常、逆时针三套楼梯通过 render 网格 QA，均无错误。每套 29 个封闭构件的法线方向、面面积和流形边均通过检查。扇形台阶采用纯色材质，QA 的无 UV 提示适用于这些无贴图构件。七句旁白总长仍为 55.760 秒，沿用已验收的动画对照。
 
 **等待验收。** 本轮停在 CP2b，CP3 未执行。
+
+## CP3 全量渲染与成片核验
+
+git pull --ff-only 确认 main 已是 1380008。收到 Orion 通过 CP2b 的通知后直接调用已验收的 build_ep001.py 的 shot_scene 生成各镜。沿用原镜头构图、机位、动作、旁白及字幕原文。正式输出为 1080×1920、24 fps、EEVEE，使用 NVIDIA GeForce RTX 5060 Ti。
+
+```powershell
+& 'D:/Blender Foundation/Blender 5.2/blender.exe' -b --factory-startup --python-exit-code 1 --python __pycache__/ep001-cp3-render.py *> episodes/ep001-castle-stairs/render_full/render.log
+python -u __pycache__/ep001-cp3-compose.py
+python -u __pycache__/ep001-cp3-verify.py
+```
+
+| 镜头 | 帧数 | Blender 渲染与写盘 |
+| --- | ---: | ---: |
+| S1 | 189 | 115.137 秒 |
+| S2 | 222 | 146.532 秒 |
+| S3 | 185 | 122.847 秒 |
+| S4 | 174 | 120.774 秒 |
+| S5 | 237 | 159.712 秒 |
+| S6 | 189 | 124.246 秒 |
+| S7 | 189 | 121.310 秒 |
+
+实际生成 1,385 张 PNG，逐张核验为 1080×1920。全量渲染含镜头构建耗时 **918.054 秒（15 分 18.054 秒）**。帧序列留在 episodes/ep001-castle-stairs/render_full/S1 至 S7。画面序列先按镜头和帧号生成无损画面中间文件，再调用仓库 tools/compose.py，将 timing.json 对应的七句 WAV 按顺序以 0.250 秒间隔拼接，烧录 script.md 原文的逐字字幕。无损拼接实测 14.567 秒，字幕合成编码 9.185 秒。中间画面 MP4 已清理。
+
+### 成片
+
+- 本地完整路径：E:/aiWork/火柴人视频制作/lowpoly-video-studio/renders/local/ep001-final.mp4。
+- ffprobe 核实为 H.264 视频与 AAC 旁白双流，1080×1920、24 fps、1,385 帧，容器时长 **57.708333 秒**，9,283,296 字节。核验数据留在 render_full/final-ffprobe.json。
+- 含停顿的旁白轨为 57.260 秒，按画面时长在片尾补约 0.448 秒静音。逐镜向上取整与固定句间停顿形成累计不足 0.174 秒的句首与切镜差，S7 处最大为 0.173 秒。七句尾段与原 WAV 的波形相关系数均不低于 0.9987，未发生旁白截断。
+- 本集未加 BGM。
+
+### 四张成片核验帧
+
+| 文件 | 成片时间 | 核验内容 |
+| --- | ---: | --- |
+| preview/final1.png | 7.500 秒 | S1 顶部骑士和烧录的双行字幕 |
+| preview/final2.png | 16.958 秒 | S2 相遇末段，处于句间，近处骑士局部遮住野蛮人 |
+| preview/final3.png | 37.000 秒 | S5 异常台阶与跌倒段，字幕逐字累积到第二行 |
+| preview/final4.png | 57.500 秒 | S7 逆时针楼梯与左手剑，处于片尾静音 |
+
+四张均直接从成片抽取并目视检查，全部为 1080×1920。CP3 完成，回传四张成片帧与本回执，成片和全量序列留本地。
