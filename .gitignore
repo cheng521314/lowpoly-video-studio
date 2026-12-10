@@ -1,5 +1,6 @@
 # 大文件不进 git：资产原件、工程大文件、成片
 assets/local/
+*.blend
 *.blend1
 *.mp4
 *.mov
