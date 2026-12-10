@@ -160,10 +160,87 @@ def measure(scene, objects):
     print(f"FRAME {scene.frame_current}: height={height:.4f} x={x} sole={min(p.z for p in points):.4f}", flush=True)
 
 
+def visibility(objects, start, end):
+    for obj in objects:
+        if obj.type != "MESH":
+            continue
+        for frame, hidden in ((start - 1, True), (start, False), (end, False), (end + 1, True)):
+            obj.hide_render = hidden
+            obj.keyframe_insert(data_path="hide_render", frame=frame)
+
+
+def cut(scene, frame, view):
+    scene.timeline_markers.new(view.name, frame=frame).camera = view
+
+
+def shot_two(scene, names):
+    _, objects, rig, root = character("Barbarian", 16)
+    play(rig, names, "Jump_Full_Short", 121, 241, 3)
+    visibility(objects, 121, 240)
+    scene.frame_set(121)
+    root.location.z = floor_offset(objects)
+    view = camera(scene, "S2", 3.25, (0, -9, 2.7), (0, 0, 1.28))
+    cut(scene, 121, view)
+    return objects
+
+
+def shot_three(scene, names):
+    _, objects, rig, root = character("Knight", -16)
+    play(rig, names, "Throw", 241, 361, 2)
+    visibility(objects, 241, 360)
+    scene.frame_set(241)
+    root.location.z = floor_offset(objects)
+    view = camera(scene, "S3", 3.32, (0, -9, 2.6), (0, 0, 1.30))
+    cut(scene, 241, view)
+    for frame, scale in ((241, 3.32), (360, 2.38)):
+        view.data.ortho_scale = scale
+        view.data.keyframe_insert(data_path="ortho_scale", frame=frame)
+    return objects
+
+
+def render_clip(scene, medium, knight):
+    from time import perf_counter
+    import gpu
+
+    cut(scene, 1, scene.camera)
+    visibility(knight, 1, 120)
+    barbarian = shot_two(scene, medium)
+    knight_close = shot_three(scene, load_actions("General"))
+    scene.frame_end = 360
+    for objects, frames in (
+        (knight, (25, 97)),
+        (barbarian, (121, 145, 217, 240)),
+        (knight_close, (241, 265, 337, 360)),
+    ):
+        for frame in frames:
+            scene.frame_set(frame)
+            measure(scene, objects)
+
+    gpu.init()
+    print(f"GPU {gpu.platform.renderer_get()}", flush=True)
+    output = ROOT / "renders/local/testclip-15s.mp4"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    scene.render.filepath = output.as_posix()
+    scene.render.image_settings.media_type = "VIDEO"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "HIGH"
+    scene.render.ffmpeg.audio_codec = "NONE"
+    scene.render.use_file_extension = False
+    scene.frame_set(1)
+
+    started = perf_counter()
+    bpy.ops.render.render(animation=True)
+    print(f"CLIP {perf_counter() - started:.4f}s {output.as_posix()}", flush=True)
+
+
 def main():
     scene = setup()
     medium = load_actions("MovementBasic")
     knight = shot_one(scene, medium)
+    if "--clip" in sys.argv:
+        render_clip(scene, medium, knight)
+        return
     for frame, suffix in ((1, "a"), (60, "b"), (119, "c")):
         scene.frame_set(frame)
         measure(scene, knight)
@@ -173,4 +250,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
