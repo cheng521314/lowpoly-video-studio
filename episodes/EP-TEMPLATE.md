@@ -8,7 +8,7 @@
 - `episode.json` — 结构化镜头表，构建脚本的输入，字段：
   - `title`、`fps`（24）、`resolution`（[1080,1920]，预览时 [540,960]）
   - `shots[]`：`id`、`duration_sec`、`scene`（场景预设名）、`characters[]`（`asset` 角色文件、`costume` 变体、`animation` 动画名、`position`、`facing`）、`camera`（`shot_size` 全景/中景/特写、`move` 静止/推近/跟摇、`from_pct`/`to_pct` 推近起止占比）、`line`（本镜台词原文）
-- `voice/` — 旁白音频（用户本地 TTS 产出，wav 不进 git；逐句一个文件，命名 `line01.wav`…与 shots 一一对应）+ `timing.json`（每句实测时长，agent 合成后回填，构建脚本按它定每镜帧数）
+- `voice/` — 旁白音频（wav 不进 git；逐句一个文件，命名 `line01.wav`…与 shots 一一对应）+ `timing.json`（每句实测时长，agent 合成后回填，构建脚本按它定每镜帧数）。**配音统一按 `tools/NARRATION-TTS.md` 执行**：本机 Qwen3-TTS（模型 D:/AI-Models/Qwen3-TTS-12Hz-1.7B-Base）+ 固定参考音克隆，逐句生成中文旁白；音色变更须用户确认新参考音。
 - `TASK.md` — 本集执行指令（构建→预览关键帧回传→全量渲染→合成），含回传点
 - `STATUS.md` — 本集回执
 
