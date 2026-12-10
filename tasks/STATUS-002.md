@@ -30,3 +30,23 @@ CP1 提交 c2ffbc8 已推送。构建命令如下。
 | renders/task002-c-scene.png | Barbarian 与 Kenney Nature 的橡树、栅栏、小石块全景 | 0.257 秒 |
 
 三张图均为 540×960。工程已保存到 stage/stage-v1.blend。本次 git check-ignore stage/stage-v1.blend 未命中规则（退出码 1）。按 CP2 文件清单逐项暂存，工程仅留在本地。
+
+## CP3 · 24 帧动画测速
+
+CP2 提交 0899578 已推送。重新打开 stage/stage-v1.blend，核实 EEVEE、540×960、24 fps 和主角 Walking_A 动作槽，比较第 1 和第 12 帧确认骨骼姿态发生变化。命令如下，输出目录由 PowerShell 在本机临时目录创建。
+
+```powershell
+$task002Frames=New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ('task002-frames-'+[guid]::NewGuid().ToString('N')))
+& 'D:\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup stage/stage-v1.blend --python-exit-code 1 --python-expr "import bpy; s=bpy.context.scene; a=bpy.data.collections['Barbarian']; rig=next(o for o in a.objects if o.type=='ARMATURE'); assert rig.animation_data.action.name=='Walking_A'; assert (s.render.engine,s.render.resolution_x,s.render.resolution_y,s.render.resolution_percentage,s.render.fps)==('BLENDER_EEVEE',540,960,100,24); s.frame_set(1); p1=[b.matrix.copy() for b in rig.pose.bones]; s.frame_set(12); assert any(b.matrix!=m for b,m in zip(rig.pose.bones,p1)); print('Verified Walking_A pose changes at frames 1 and 12',flush=True)" -o "$($task002Frames.FullName)/frame_####" -s 1 -e 24 -a
+```
+
+Blender 日志确认渲染第 1–24 帧，每帧 64 样本。本次生成 24 张 PNG，共 13,146,487 字节，输出到 C:\Users\大哥成\AppData\Local\Temp\task002-frames-fc68397be12349b59898751622e966e6。计数后已清理 24 张临时图。沙箱环境临时目录与本机不同，清理使用本次日志中的本机路径。
+
+| 指标 | 时间 |
+| --- | ---: |
+| 540×960 连续 24 帧总耗时，含启动、载入及写盘 | 8.149 秒 |
+| 540×960 平均帧耗时 | 0.340 秒 |
+| 1080×1920 按像素面积 4 倍推算 | 约 1.358 秒/帧 |
+| 60 秒、24 fps、1440 帧推算 | 约 32 分 36 秒 |
+
+结论：本地舞台模板可用，角色和换装变体轮廓清楚，同机位右侧可见少量栅栏边缘。以本场景的 24 帧实测为基准，正式分辨率的 60 秒动画按面积比例粗估约 32 分 36 秒。
