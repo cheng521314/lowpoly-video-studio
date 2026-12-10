@@ -28,3 +28,11 @@ fatal: unable to auto-detect email address (got '大哥成@dagecheng.(none)')
 
 在沙箱外运行 git var GIT_AUTHOR_IDENT 同样失败。回执尚无可推送的提交。已停在 CP1，等待指定 Git 作者姓名和邮箱。CP2 烟雾测试与 CP3 资产下载尚未开始。
 用户已指定仓库级 Git 作者身份，现重新提交 CP1。
+
+## CP2 烟雾测试
+
+CP1 提交 24fdd6a 已推送到 origin/main。默认场景无头渲染一帧，PNG 输出位于 renders/task001-smoke.png。Blender 日志在进程启动后 4.812 秒报告 Saved，整条命令耗时 5.351 秒（含启动和退出）。
+
+```powershell
+& 'D:\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup --python-exit-code 1 --python-expr "import bpy; s=bpy.context.scene; s.render.resolution_x=540; s.render.resolution_y=960; s.render.resolution_percentage=100; s.render.image_settings.file_format='PNG'; s.render.filepath='E:/aiWork/火柴人视频制作/lowpoly-video-studio/renders/task001-smoke.png'; bpy.ops.render.render(write_still=True)"
+```
