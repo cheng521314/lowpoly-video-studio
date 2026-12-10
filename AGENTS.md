@@ -13,6 +13,9 @@
 
 ## 环境约定
 
-- Blender 4.2+，无头渲染命令形如：`blender -b <工程文件> --python <脚本> --render-output <路径> -f <帧>`
-- 资产根目录：仓库同级或仓库内 `assets/local/`（见 assets/ASSETS.md），路径以 STATUS 回执中记录的实际路径为准。
-- 工作系统：Windows，路径用反斜杠或正斜杠均可，脚本内统一用正斜杠。
+- 工作系统：Windows。本仓库本地路径：`E:\aiWork\火柴人视频制作\lowpoly-video-studio`。
+- **Blender 5.2.0 LTS 不在 PATH 里，一律用全路径调用**：`D:\Blender Foundation\Blender 5.2\blender.exe`。无头渲染命令形如：`& 'D:\Blender Foundation\Blender 5.2\blender.exe' -b <工程文件> --python <脚本> --render-output <路径> -f <帧>`
+- 显卡：RTX 5060 Ti（16,311 MiB）。渲染优先用 GPU（EEVEE 本就走 GPU；脚本里不要改成 CPU）。
+- E 盘可用空间约 55 GiB：渲染中间文件及时清理，预览图控制在必要数量，不要把全量帧序列提交进 git。
+- 资产根目录：仓库内 `assets/local/`（见 assets/ASSETS.md），路径以 STATUS 回执中记录的实际路径为准。
+- 脚本内路径统一用正斜杠。

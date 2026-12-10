@@ -8,12 +8,13 @@
    - 来源：itch.io 搜 "KayKit Adventurers"（作者 Kay Lousberg），或 GitHub 组织 KayKit-Game-Assets
    - 内容：5 个已绑骨骼 Q 版角色、每个约 76 条动画、25+ 武器配件；CC0
 2. **Quaternius — Ultimate Animated Character Pack / Universal Base Characters**
-   - 来源：quaternius.com
+   - 来源：quaternius.com（2026-12-10 实测官网下载配额超限）；**改走 itch.io 镜像**：quaternius.itch.io 同名包
    - 内容：大量带动画角色 + 模块化男女角色（换装拼装）；CC0（个别新包为 QAL 许可，仍可商用）
+   - 状态：备用资产（主角以 KayKit 为准），下载失败不阻塞主线，记录即可
 
 ## 场景与道具
 
-3. **Kenney 3D 包**：kenney.nl/assets —— 城镇、自然、地牢、海盗等约 50 包，全 CC0。先下：City Kit、Nature Kit、Castle Kit、Pirate Kit（按首批选题再增补）
+3. **Kenney 3D 包**：kenney.nl/assets —— 城镇、自然、地牢、海盗等约 50 包，全 CC0。已下（2026-12-10）：City Kit Suburban 2.0（City Kit 选 Suburban 版）、Nature Kit 2.1、Castle Kit 2.0、Pirate Kit 2.1，其余按选题增补
 4. **Quaternius 场景包**：与角色同源，画风统一，优先于 Kenney 混搭
 
 ## 动作补充
