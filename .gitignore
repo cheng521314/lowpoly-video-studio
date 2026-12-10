@@ -1,0 +1,12 @@
+# 大文件不进 git：资产原件、工程大文件、成片
+assets/local/
+*.blend1
+*.mp4
+*.mov
+*.wav
+*.fbx
+*.glb
+*.gltf
+*.zip
+episodes/*/render_full/
+__pycache__/
