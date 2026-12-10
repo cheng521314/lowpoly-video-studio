@@ -1,0 +1,62 @@
+{
+  "fps": 24,
+  "gap_sec": 0.25,
+  "lines": [
+    {
+      "line_no": 1,
+      "wav": "line01.wav",
+      "duration_sec": 7.6,
+      "samples": 182400,
+      "sample_rate": 24000,
+      "synthesis_sec": 19.721
+    },
+    {
+      "line_no": 2,
+      "wav": "line02.wav",
+      "duration_sec": 8.96,
+      "samples": 215040,
+      "sample_rate": 24000,
+      "synthesis_sec": 22.455
+    },
+    {
+      "line_no": 3,
+      "wav": "line03.wav",
+      "duration_sec": 7.44,
+      "samples": 178560,
+      "sample_rate": 24000,
+      "synthesis_sec": 18.59
+    },
+    {
+      "line_no": 4,
+      "wav": "line04.wav",
+      "duration_sec": 6.96,
+      "samples": 167040,
+      "sample_rate": 24000,
+      "synthesis_sec": 17.165
+    },
+    {
+      "line_no": 5,
+      "wav": "line05.wav",
+      "duration_sec": 9.6,
+      "samples": 230400,
+      "sample_rate": 24000,
+      "synthesis_sec": 23.65
+    },
+    {
+      "line_no": 6,
+      "wav": "line06.wav",
+      "duration_sec": 7.6,
+      "samples": 182400,
+      "sample_rate": 24000,
+      "synthesis_sec": 19.35
+    },
+    {
+      "line_no": 7,
+      "wav": "line07.wav",
+      "duration_sec": 7.6,
+      "samples": 182400,
+      "sample_rate": 24000,
+      "synthesis_sec": 18.736
+    }
+  ]
+}
