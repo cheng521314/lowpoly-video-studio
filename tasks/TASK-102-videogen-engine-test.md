@@ -99,6 +99,21 @@ LightX2V 4 步 LoRA 分别挂高/低噪声专家，CFG 1）：
 - 若 OOM：先把分辨率降到 384×672 重试一次并记录；仍 OOM 则停下报告，
   不要自行换量化等级重下模型
 
+> 补充（2026-12-11 CP4 首次回执后）：UMT5 tokenizer 加载报
+> `cannot import name 'builder' from 'google.protobuf.internal'`，
+> 这是内置 Python 里 sentencepiece 与 protobuf 版本不兼容的已知问题，
+> 按下面顺序处理，不要停在此处：
+> 1. 先记录内置 Python 里 sentencepiece 与 protobuf 的当前版本；
+> 2. 启动 ComfyUI 时加环境变量 `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`
+>    重试 CP4；
+> 3. 仍失败则用内置 Python 执行
+>    `python_embeded\python.exe -m pip install --upgrade sentencepiece`，
+>    记录升级前后版本，再重试；
+> 4. 还失败再试 `pip install protobuf==3.20.3`（降级前记录原版本，
+>    这是可逆操作），重试；
+> 5. 三步都失败才停下，把每步的报错原文记入 STATUS 推送。
+> 注意只动 ComfyUI 内置 Python 的环境，不要动系统 Python。
+
 ## STATUS 格式
 
 `tasks/TASK-102-STATUS.md`，按 CP1–CP4 分节，每节记真实结果与报错原文，
