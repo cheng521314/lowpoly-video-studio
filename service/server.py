@@ -225,6 +225,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def authed(self):
+        # Tailnet source-IP allowlist (e.g. Orion's muse device) or Bearer key.
+        if self.client_address[0] in CFG.get("trusted_ips", []):
+            return True
         return self.headers.get("Authorization") == f"Bearer {CFG['api_key']}"
 
     def do_GET(self):
