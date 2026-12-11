@@ -11,3 +11,8 @@ assets/local/
 *.zip
 episodes/*/render_full/
 __pycache__/
+/service/config.json
+/service/service.log
+/service/comfyui.log
+/service/tasks.json
+/service/files/
