@@ -310,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
             "resolution": req.get("resolution", "480p"),
             "seed": req.get("seed"), "width": req.get("width"),
             "height": req.get("height"), "steps": req.get("steps"),
-            "cfg": req.get("cfg"), "lora": req.get("lora", True),
+            "cfg": req.get("cfg"), "lora": req.get("lora", True), "audio": req.get("audio"),
             "status": "queued", "created_at": int(time.time()),
         }
         with tasks_lock:
