@@ -123,6 +123,20 @@ pip install sentencepiece protobuf
 
 内置 Python 的 find_spec 能定位 sentencepiece 和 google.protobuf。错误来自 sentencepiece_model_pb2.py 导入 google.protobuf.internal.builder，加载 UMT5 GGUF tokenizer 时中止。服务日志 9.45 秒，API 提交至取回失败状态 10.513 秒，整卡显存采样峰值 2,303 MiB，仅代表失败前的加载。本次未到采样阶段，也未触发 OOM。按任务在未覆盖的依赖错误处停止，未换编码器或安装依赖。没有输出视频或预览帧。
 
+### CP4 补充 · UMT5 tokenizer 三步兼容重试
+
+同步任务文档 f101011。ComfyUI 内置 Python 初始为 sentencepiece 0.2.2、protobuf 3.19.6。用同一份 480×832、81 帧、16 fps 工作流重试，每次都由 API 接收、随后在节点 5 CLIPLoaderGGUF 导入阶段失败。
+
+| 顺序 | 操作及版本 | 任务 ID | 服务器日志中的底层报错原文 | API 耗时／失败前采样峰值 |
+| --- | --- | --- | --- | --- |
+| 1 | 仅在启动进程设置 PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python，版本 0.2.2／3.19.6 | f4de5903-e329-439e-bfdf-6c6cdec9ab1d | `ImportError: cannot import name 'builder' from 'google.protobuf.internal'` | 10.487 秒／1,999 MiB |
+| 2 | 内置 Python 执行 pip install --upgrade sentencepiece，0.2.2 → 0.2.3，protobuf 保持 3.19.6，并保留本次启动变量 | cf7b6852-fc25-4b7f-b33d-58d3ee9b1f6c | `ImportError: cannot import name 'runtime_version' from 'google.protobuf'` | 10.535 秒／2,035 MiB |
+| 3 | 内置 Python 执行 pip install protobuf==3.20.3，3.19.6 → 3.20.3，sentencepiece 保持 0.2.3，并保留本次启动变量 | ee7813d1-c04d-4f1b-ba8c-1b378e259d1a | `ImportError: cannot import name 'runtime_version' from 'google.protobuf'` | 12.451 秒／2,085 MiB |
+
+三次 API 都把上述错误包装为 `Please make sure sentencepiece and protobuf are installed.`。第二步 pip 安装成功，但提示未能清理临时目录 `~entencepiece`。第三步 pip 安装成功，并报告 `descript-audiotools 0.7.2 requires protobuf<3.20,>=3.9.2, but you have protobuf 3.20.3 which is incompatible.`。直接导入 sentencepiece_model_pb2 也复现第三步的 runtime_version 错误。
+
+仅修改 ComfyUI 内置 Python。当前版本为 sentencepiece 0.2.3、protobuf 3.20.3。本机 ComfyUI 仍监听 127.0.0.1:8188。三步均未进入采样，也未触发 OOM，因此没有输出视频或 JPG。按补充条款停止。日志位于本地 __pycache__/task102-wan-{pure-python,sentencepiece,protobuf3203}.stderr.log。
+
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并已被 ComfyUI 识别。CP4 被 tokenizer 依赖导入异常阻塞，暂无完成单镜的耗时和峰值显存。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并已被 ComfyUI 识别。CP4 的三项 tokenizer 兼容重试均失败，暂无完成单镜的耗时和峰值显存。
