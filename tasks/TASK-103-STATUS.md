@@ -35,6 +35,27 @@ int() argument must be a string, a bytes-like object or a real number, not 'None
 
 `service/server.py:292–293` 将请求中省略的 `width` 和 `height` 存为 `None`，而 `service/server.py:130–131` 在键存在时取其值，覆盖了 `480p`、`9:16` 对应的 480×832。ComfyUI 在校验阶段拒绝工作流。本轮未进入 tokenizer 或 LoRA 加载，没有可摘录的 LoRA 键、MP4 或 ffprobe 结果。按任务规定停下，服务源码与工作流均未修改。
 
+### CP1 通过 · Wan 启动、生成与下载
+
+同步至 `343e014`。该提交将尺寸覆盖改为 `task.get("width") or w` 与 `task.get("height") or h`，省略尺寸时使用 `480p`、`9:16` 的映射。停止服务 PID 22508 和空闲的 ComfyUI PID 40976，重启后服务 PID 7796 仅绑定 `100.123.190.57:8790`，bootstrap 拉起的 ComfyUI PID 37328 仅绑定 `127.0.0.1:8188`。`GET /healthz` 返回 HTTP 200 `{"ok": true}`，无认证头的 POST 返回 HTTP 401。
+
+使用原英文提示词和原测试图的 data URI，提交 `wan2.2-i2v`、`duration=5`、`ratio=9:16`、`resolution=480p`。任务 `task-c709e39ec8f1422d` 从 `queued` 转为 `running` 和 `succeeded`。提交至取回成功状态耗时 267.47 秒，下载 `/files/task-c709e39ec8f1422d.mp4` 完成时为 267.50 秒，ComfyUI 日志记录执行 249.55 秒。下载副本与 `service/files/task-c709e39ec8f1422d.mp4` 的 SHA-256 一致。ffprobe 解码计数确认 H.264、480×832、81 帧、16 fps、5.062012 秒、252,294 B。该次成功加载 UMT5 并完成双段采样，未另改服务代码或工作流。
+
+从服务重启后的 ComfyUI 日志统计到本次共有 331 条 `lora key not loaded`，与 TASK-102 的警告条数一致。前 10 条键名原文如下。
+
+```text
+diffusion_model.blocks.0.diff_m
+diffusion_model.blocks.1.diff_m
+diffusion_model.blocks.10.diff_m
+diffusion_model.blocks.11.diff_m
+diffusion_model.blocks.12.diff_m
+diffusion_model.blocks.13.diff_m
+diffusion_model.blocks.14.diff_m
+diffusion_model.blocks.15.diff_m
+diffusion_model.blocks.16.diff_m
+diffusion_model.blocks.17.diff_m
+```
+
 ## CP2 · 未执行
 
 CP1 阻塞，未检查或更新 ComfyUI-GGUF 的 git 版本，未进行 LoRA 对比复测。
