@@ -159,9 +159,14 @@ def build_workflow(task):
                                  length=int(duration * 24))
         wf["20"]["inputs"]["image"] = task["_first_frame_name"]
         if task.get("_last_frame_name"):
-            wf["21"] = {"class_type": "LoadImage",
+            wf["24"] = {"class_type": "LoadImage",
                         "inputs": {"image": task["_last_frame_name"]}}
-            wf["6"]["inputs"]["last_frame"] = ["21", 0]
+            wf["6"]["inputs"]["last_frame"] = ["24", 0]
+        if task.get("audio") is False:
+            for nid in ("21", "22", "23"):
+                wf.pop(nid, None)
+            wf["12"]["inputs"]["samples"] = ["16", 0]
+            wf["14"]["inputs"].pop("audio", None)
         wf["10"]["inputs"]["noise_seed"] = seed
         if task.get("steps"):
             wf["8"]["inputs"]["steps"] = int(task["steps"])
