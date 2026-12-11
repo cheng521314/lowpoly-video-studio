@@ -82,16 +82,14 @@ def ensure_comfy():
         return
     except Exception:
         pass
-    env = dict(os.environ)
-    if CFG.get("compat_pythonpath"):
-        env["PYTHONPATH"] = CFG["compat_pythonpath"] + os.pathsep + env.get("PYTHONPATH", "")
     log = open(HERE / "comfyui.log", "ab")
+    # Embedded Python ignores PYTHONPATH (._pth isolation), so launch via a
+    # bootstrap that inserts the compat overlay into sys.path first.
     subprocess.Popen(
-        [CFG["comfy_python"], "-s", CFG["comfy_main"],
-         "--windows-standalone-build", "--disable-auto-launch",
-         "--listen", "127.0.0.1", "--port", "8188"],
+        [CFG["comfy_python"], "-s", str(HERE / "comfy_bootstrap.py"),
+         CFG["comfy_main"], CFG.get("compat_pythonpath", "")],
         cwd=str(Path(CFG["comfy_main"]).parent.parent),
-        env=env, stdout=log, stderr=log,
+        stdout=log, stderr=log,
     )
     for _ in range(120):
         time.sleep(2)
@@ -132,7 +130,7 @@ def build_workflow(task):
     w = task.get("width", w)
     h = task.get("height", h)
     duration = float(task.get("duration", 5))
-    seed = int(task.get("seed", secrets.randbelow(2**31)))
+    seed = int(task["seed"]) if task.get("seed") is not None else secrets.randbelow(2**31)
     if model == "wan2.2-i2v":
         wf = copy.deepcopy(WAN_TEMPLATE)
         wf["6"]["inputs"]["text"] = task["prompt"]

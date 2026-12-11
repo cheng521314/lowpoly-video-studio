@@ -34,6 +34,12 @@ Seedance 风格 API 服务，供远程 Orion 经 Tailscale 调用。
 3. 若旧 ComfyUI 进程还在运行，先停掉它（让服务自己拉起带兼容层的实例），
    记录操作。用系统 Python 3.10 或 3.12 后台启动
    `service/server.py`，日志留 `service/service.log`（不进 git）。
+
+> 补充（2026-12-11 CP1 首次回执后）：两个 bug 已由 Orion 修复并推送——
+> seed 缺省转 int(None) 崩溃；内置 Python 忽略 PYTHONPATH，改用
+> `service/comfy_bootstrap.py` 把兼容 overlay 插入 sys.path 再拉起 ComfyUI。
+> 同步后停掉旧服务与旧 ComfyUI 进程，用新代码重启服务，
+> 从 CP1 本地验收的任务提交一步继续。
 4. 本地验收（curl 带 Authorization 头，key 从 config.json 读，
    不要把 key 打进 STATUS）：
    - `GET http://100.123.190.57:8790/healthz` 返回 ok
