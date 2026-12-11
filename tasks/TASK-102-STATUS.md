@@ -50,14 +50,30 @@ ModuleNotFoundError: No module named 'mmpose'
 
 本地成片 D:/ComfyUI_windows_portable/ComfyUI/output/task102/h3_00001_.mp4，160,865 B。ffprobe 验证 352×608、124 帧、24 fps、5.166667 秒。FFmpeg 在 0.25、2.50、4.75 秒各抽取一张 JPG。三张图可见抬起的手臂改变角度、人物逐渐变大，与挥手及缓推指令相符。
 
-## CP3 · 待执行
+## CP3 · 镜像可达，指定 Wan 主权重仓库阻塞
 
-未开始测试镜像或下载 Wan 权重。
+CP2 已推送（71750fa）。curl HEAD 直连 https://hf-mirror.com/ 返回 HTTP 200。按任务表从镜像的 /api/models/.../tree/main 路径核对。D 盘在检查时剩余 56,650,436,608 B。
 
-## CP4 · 待执行
+| 核对项 | 镜像实测 |
+| --- | --- |
+| city96/Wan2.2-I2V-A14B-GGUF | HTTP 401，无法列出两个高／低噪声 Q5_K_M GGUF，实际文件名和大小无法确认。 |
+| city96/umt5-xxl-encoder-gguf | HTTP 200，umt5-xxl-encoder-Q5_K_M.gguf 为 4,145,878,880 B。 |
+| Comfy-Org/Wan_2.2_ComfyUI_Repackaged | HTTP 200，split_files/vae/wan2.2_vae.safetensors 为 1,409,400,960 B。 |
+| lightx2v/Wan2.2-Distill-Loras | HTTP 200，目录列出 wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors（634,645,944 B）与 wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors（739,472,104 B），名称与清单示意有差异。 |
 
-未开始 Wan 工作流验证。
+用进程级 HTTPS_PROXY=http://127.0.0.1:10808 重试指定主权重仓库。镜像首次响应重定向 HTTP 308，curl 跟随跳转后及原站同一仓库目录均返回以下响应。
+
+```text
+{"error":"Invalid username or password."}
+HTTP 401
+```
+
+401 只证明本次请求无法读取目录，仓库是否存在或需要额外权限无法确认。按文档在下载前停止，未下载任何模型，未重启 ComfyUI。
+
+## CP4 · 未执行
+
+CP3 无法核对指定 Wan 高／低噪声主权重，Wan 工作流未提交。
 
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 尚待验证。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 的指定主权重仓库返回 HTTP 401，停在 CP3，暂无实测耗时或显存。
