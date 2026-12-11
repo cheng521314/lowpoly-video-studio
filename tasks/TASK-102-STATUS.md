@@ -42,9 +42,13 @@ ModuleNotFoundError: No module named 'mmpose'
 
 首次 CP1 回传时按旧版文档停下。同步到 eb895fb 后，补充条款明确忽略 MuseTalk 导入失败。复核 GET /system_stats 返回 0.45.6，GET /object_info 确认 UnetLoaderGGUF 与 CLIPLoaderGGUF 已注册。两项标准均满足，**CP1 通过**。ComfyUI 保持本机监听。
 
-## CP2 · 待执行
+## CP2 · MiniMax H3 冒烟通过
 
-H3 工作流尚未开始，尝试次数为 0。
+通过 CP1 后首次提交成功。用 PIL 绘制 720×1280 小人图，写入 D:/ComfyUI_windows_portable/ComfyUI/input/task102-stickman.png。调用本机 POST /prompt，工作流见 task102-h3-workflow.json。返回 prompt_id de36a027-37dc-4317-a9bb-013748de9a31，node_errors 为空，history 状态为 success。
+
+按本机现有 H3 竖屏示例选 352×608，8 步采样，124 帧、24 fps。服务日志耗时 164.47 秒，从 API 提交到轮询取回结果为 165.743 秒。约每两秒用 nvidia-smi 采样，整卡显存峰值 15,844 MiB。
+
+本地成片 D:/ComfyUI_windows_portable/ComfyUI/output/task102/h3_00001_.mp4，160,865 B。ffprobe 验证 352×608、124 帧、24 fps、5.166667 秒。FFmpeg 在 0.25、2.50、4.75 秒各抽取一张 JPG。三张图可见抬起的手臂改变角度、人物逐渐变大，与挥手及缓推指令相符。
 
 ## CP3 · 待执行
 
@@ -56,4 +60,4 @@ H3 工作流尚未开始，尝试次数为 0。
 
 ## 结论
 
-CP1 通过。H3 与 Wan 尚待实测。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 尚待验证。
