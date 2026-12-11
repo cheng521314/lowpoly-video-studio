@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Local video generation service with a Seedance-style API.
+
+Wraps a local ComfyUI (Wan 2.2 I2V / MiniMax H3) behind endpoints shaped
+like Volcano Ark Seedance:
+
+  POST /api/v3/contents/generations/tasks        create task
+  GET  /api/v3/contents/generations/tasks/{id}   poll task
+  GET  /files/{task_id}.mp4                      download result
+  GET  /healthz                                  liveness (no auth)
+
+Auth: Authorization: Bearer <api_key> from config.json.
+Stdlib only. Run: python server.py [config.json]
+"""
+import base64
+import copy
+import json
+import os
+import queue
+import secrets
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CONFIG_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "config.json"
+CFG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+FILES_DIR = HERE / "files"
+FILES_DIR.mkdir(exist_ok=True)
+TASKS_PATH = HERE / "tasks.json"
+
+WAN_TEMPLATE = json.loads((HERE / "workflow-wan.json").read_text(encoding="utf-8"))
+H3_TEMPLATE = json.loads((HERE / "workflow-h3.json").read_text(encoding="utf-8"))
+
+RESOLUTIONS = {
+    "wan2.2-i2v": {"480p": {"9:16": (480, 832), "16:9": (832, 480), "1:1": (640, 640)},
+                   "720p": {"9:16": (720, 1280), "16:9": (1280, 720), "1:1": (960, 960)}},
+    "minimax-h3": {"480p": {"9:16": (352, 608), "16:9": (608, 352), "1:1": (480, 480)},
+                   "720p": {"9:16": (480, 832), "16:9": (832, 480), "1:1": (640, 640)}},
+}
+
+tasks = {}
+tasks_lock = threading.Lock()
+work_queue = queue.Queue()
+
+
+def save_tasks():
+    with tasks_lock:
+        TASKS_PATH.write_text(json.dumps(tasks, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def load_tasks():
+    if TASKS_PATH.exists():
+        try:
+            tasks.update(json.loads(TASKS_PATH.read_text(encoding="utf-8")))
+            for t in tasks.values():
+                if t["status"] in ("queued", "running"):
+                    t["status"] = "failed"
+                    t["error"] = "service restarted while task was pending"
+        except Exception:
+            pass
+
+
+def comfy(path, data=None, timeout=30):
+    req = urllib.request.Request(
+        CFG["comfy_url"].rstrip("/") + path,
+        data=json.dumps(data).encode() if data is not None else None,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+def ensure_comfy():
+    try:
+        comfy("/system_stats", timeout=5)
+        return
+    except Exception:
+        pass
+    env = dict(os.environ)
+    if CFG.get("compat_pythonpath"):
+        env["PYTHONPATH"] = CFG["compat_pythonpath"] + os.pathsep + env.get("PYTHONPATH", "")
+    log = open(HERE / "comfyui.log", "ab")
+    subprocess.Popen(
+        [CFG["comfy_python"], "-s", CFG["comfy_main"],
+         "--windows-standalone-build", "--disable-auto-launch",
+         "--listen", "127.0.0.1", "--port", "8188"],
+        cwd=str(Path(CFG["comfy_main"]).parent.parent),
+        env=env, stdout=log, stderr=log,
+    )
+    for _ in range(120):
+        time.sleep(2)
+        try:
+            comfy("/system_stats", timeout=5)
+            return
+        except Exception:
+            continue
+    raise RuntimeError("ComfyUI did not come up within 240s")
+
+
+def upload_image(name, raw):
+    boundary = "----svc" + secrets.token_hex(8)
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\n"
+        "Content-Type: image/png\r\n\r\n"
+    ).encode() + raw + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        CFG["comfy_url"].rstrip("/") + "/upload/image", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode())["name"]
+
+
+def fetch_image(url):
+    if url.startswith("data:"):
+        return base64.b64decode(url.split(",", 1)[1])
+    with urllib.request.urlopen(url, timeout=60) as r:
+        return r.read()
+
+
+def build_workflow(task):
+    model = task["model"]
+    ratio = task.get("ratio", "9:16")
+    resolution = task.get("resolution", "480p")
+    w, h = RESOLUTIONS[model][resolution][ratio]
+    w = task.get("width", w)
+    h = task.get("height", h)
+    duration = float(task.get("duration", 5))
+    seed = int(task.get("seed", secrets.randbelow(2**31)))
+    if model == "wan2.2-i2v":
+        wf = copy.deepcopy(WAN_TEMPLATE)
+        wf["6"]["inputs"]["text"] = task["prompt"]
+        wf["9"]["inputs"]["image"] = task["_first_frame_name"]
+        wf["10"]["inputs"].update(width=w, height=h,
+                                  length=int(round(duration * 16 / 4)) * 4 + 1)
+        if task.get("_last_frame_name"):
+            wf["16"] = {"class_type": "LoadImage",
+                        "inputs": {"image": task["_last_frame_name"]}}
+            wf["10"]["inputs"]["end_image"] = ["16", 0]
+        wf["11"]["inputs"]["noise_seed"] = seed
+        wf["12"]["inputs"]["noise_seed"] = seed
+        wf["15"]["inputs"]["filename_prefix"] = f"svc/{task['id']}"
+    else:
+        wf = copy.deepcopy(H3_TEMPLATE)
+        wf["6"]["inputs"].update(prompt=task["prompt"], width=w, height=h,
+                                 length=int(duration * 24))
+        wf["20"]["inputs"]["image"] = task["_first_frame_name"]
+        if task.get("_last_frame_name"):
+            wf["21"] = {"class_type": "LoadImage",
+                        "inputs": {"image": task["_last_frame_name"]}}
+            wf["6"]["inputs"]["last_frame"] = ["21", 0]
+        wf["10"]["inputs"]["noise_seed"] = seed
+        wf["15"]["inputs"]["filename_prefix"] = f"svc/{task['id']}"
+    return wf
+
+
+def run_task(task):
+    ensure_comfy()
+    for role in ("first_frame", "last_frame"):
+        if task.get(role):
+            raw = fetch_image(task[role])
+            task[f"_{role}_name"] = upload_image(f"{task['id']}-{role}.png", raw)
+    wf = build_workflow(task)
+    resp = comfy("/prompt", {"prompt": wf, "client_id": "svc"}, timeout=60)
+    prompt_id = resp["prompt_id"]
+    deadline = time.time() + int(CFG.get("task_timeout_secs", 3600))
+    while time.time() < deadline:
+        time.sleep(5)
+        hist = comfy(f"/history/{prompt_id}", timeout=30)
+        entry = hist.get(prompt_id)
+        if not entry:
+            continue
+        status = entry.get("status", {})
+        if status.get("status_str") == "error":
+            msgs = [m for m in status.get("messages", []) if m[0] == "execution_error"]
+            raise RuntimeError(json.dumps(msgs)[:2000] or "comfy execution error")
+        outputs = entry.get("outputs", {})
+        for node_out in outputs.values():
+            for key in ("videos", "gifs", "images"):
+                for item in node_out.get(key, []):
+                    if item["filename"].endswith(".mp4"):
+                        src = (Path(CFG["comfy_output_dir"]) / item.get("subfolder", "")
+                               / item["filename"])
+                        dst = FILES_DIR / f"{task['id']}.mp4"
+                        dst.write_bytes(src.read_bytes())
+                        return
+        if status.get("completed"):
+            raise RuntimeError("comfy completed but no mp4 in outputs")
+    raise RuntimeError("task timed out")
+
+
+def worker():
+    while True:
+        task_id = work_queue.get()
+        with tasks_lock:
+            task = tasks[task_id]
+            task["status"] = "running"
+            task["started_at"] = int(time.time())
+        save_tasks()
+        try:
+            run_task(task)
+            task["status"] = "succeeded"
+        except Exception as e:  # noqa: BLE001 - report to caller via task record
+            task["status"] = "failed"
+            task["error"] = str(e)[:2000]
+        task["finished_at"] = int(time.time())
+        save_tasks()
+        work_queue.task_done()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+    def send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authed(self):
+        return self.headers.get("Authorization") == f"Bearer {CFG['api_key']}"
+
+    def do_GET(self):
+        if self.path == "/healthz":
+            return self.send_json(200, {"ok": True})
+        if not self.authed():
+            return self.send_json(401, {"error": "unauthorized"})
+        prefix = "/api/v3/contents/generations/tasks/"
+        if self.path.startswith(prefix):
+            task_id = self.path[len(prefix):].strip("/")
+            with tasks_lock:
+                task = tasks.get(task_id)
+            if not task:
+                return self.send_json(404, {"error": "task not found"})
+            out = {"id": task_id, "status": task["status"], "model": task["model"]}
+            if task["status"] == "succeeded":
+                out["content"] = {"video_url": f"/files/{task_id}.mp4"}
+            if task.get("error"):
+                out["error"] = task["error"]
+            return self.send_json(200, out)
+        if self.path.startswith("/files/") and self.path.endswith(".mp4"):
+            f = FILES_DIR / Path(self.path).name
+            if not f.exists():
+                return self.send_json(404, {"error": "file not found"})
+            data = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        return self.send_json(404, {"error": "not found"})
+
+    def do_POST(self):
+        if self.path != "/api/v3/contents/generations/tasks":
+            return self.send_json(404, {"error": "not found"})
+        if not self.authed():
+            return self.send_json(401, {"error": "unauthorized"})
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            req = json.loads(self.rfile.read(length).decode())
+        except Exception:
+            return self.send_json(400, {"error": "invalid json"})
+        model = req.get("model", "wan2.2-i2v")
+        if model not in RESOLUTIONS:
+            return self.send_json(400, {"error": f"unknown model {model}"})
+        prompt, first, last = "", None, None
+        for item in req.get("content", []):
+            if item.get("type") == "text":
+                prompt = item.get("text", "")
+            elif item.get("type") == "image_url":
+                url = item.get("image_url", {}).get("url", "")
+                if item.get("role") == "last_frame":
+                    last = url
+                else:
+                    first = url
+        if not first:
+            return self.send_json(400, {"error": "first_frame image required"})
+        task_id = "task-" + uuid.uuid4().hex[:16]
+        task = {
+            "id": task_id, "model": model, "prompt": prompt,
+            "first_frame": first, "last_frame": last,
+            "duration": req.get("duration", 5), "ratio": req.get("ratio", "9:16"),
+            "resolution": req.get("resolution", "480p"),
+            "seed": req.get("seed"), "width": req.get("width"),
+            "height": req.get("height"),
+            "status": "queued", "created_at": int(time.time()),
+        }
+        with tasks_lock:
+            tasks[task_id] = task
+        save_tasks()
+        work_queue.put(task_id)
+        return self.send_json(200, {"id": task_id, "status": "queued"})
+
+
+def main():
+    load_tasks()
+    save_tasks()
+    threading.Thread(target=worker, daemon=True).start()
+    server = ThreadingHTTPServer((CFG["bind_host"], int(CFG["port"])), Handler)
+    print(f"listening on {CFG['bind_host']}:{CFG['port']}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
