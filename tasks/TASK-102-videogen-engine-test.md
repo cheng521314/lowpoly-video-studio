@@ -28,6 +28,12 @@ Tailscale 在线（`dagecheng.tailb91c4d.ts.net`）。models 里已有 MiniMax H
    CLIPLoaderGGUF 等），记录实际节点名；若 GGUF 节点加载失败，
    把 ComfyUI 启动日志里的报错原文记入 STATUS 并停在此处推送。
 
+> 补充（2026-12-11 CP1 回执后）：ComfyUI-MuseTalk_FSH 因缺 mmpose
+> 导入失败是已知无关问题，本任务不用 MuseTalk，**忽略该报错继续**，
+> 不要为它安装任何依赖。判断标准只有两条：API 可访问、GGUF 节点已注册，
+> 两条都满足即 CP1 通过。其他无关节点的导入失败同理，记录后继续；
+> 只有 GGUF 节点或 Wan/H3 相关节点加载失败才停下报告。
+
 ## CP2 MiniMax H3 现有模型冒烟测试
 
 用 models 里现有的 H3 文件组图生视频工作流（经 API 提交，不用界面手点）：
