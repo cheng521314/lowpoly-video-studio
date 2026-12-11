@@ -67,3 +67,9 @@ diffusion_model.blocks.17.diff_m
 - 服务 base URL 为 `http://100.123.190.57:8790`，PID 7796，`GET /healthz` 复验返回 HTTP 200 `{"ok": true}`。ComfyUI 0.45.6（PID 37328）仍只监听 `127.0.0.1:8188`，API 可用且队列为空。
 - 本机配置为 `E:/aiWork/火柴人视频制作/lowpoly-video-studio/service/config.json`。复验 Git 已忽略该文件，且未跟踪。开机自启未设。
 - CP1 已验证 Wan 任务生成、认证下载与视频规格，提交至下载完成 267.50 秒，记录 331 条 LoRA 未加载警告。CP2 查得 GGUF 与原始上游一致，无需更新或重跑。Orion 的远程实测留待凭据经安全渠道交接后进行。
+
+### CP3 补充 · 部署 Orion 来源 IP 白名单
+
+- 同步至 `267bf01`，在本机 `service/config.json` 设置 `trusted_ips` 为 `["100.83.154.33"]`，保留原有 Bearer key。配置文件继续由 Git 忽略。
+- 仅重启封装服务，PID 从 7796 变为 36876，仍只监听 `100.123.190.57:8790`。ComfyUI 前后均为 PID 37328，仍只监听 `127.0.0.1:8188`。
+- 本机 `GET /healthz` 返回 HTTP 200 `{"ok": true}`。从本机地址无认证访问任务查询接口返回 HTTP 401 `{"error": "unauthorized"}`。Orion 白名单来源的远程调用待实测。
