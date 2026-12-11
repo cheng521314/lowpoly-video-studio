@@ -70,10 +70,32 @@ HTTP 401
 
 401 只证明本次请求无法读取目录，仓库是否存在或需要额外权限无法确认。按文档在下载前停止，未下载任何模型，未重启 ComfyUI。
 
+### CP3 修订清单复核
+
+拉取修订提交 79d7347。hf-mirror 首页 HEAD 返回 200。以下六个目录项均在镜像 API 查到（HTTP 200），因此无需使用 401 备选仓库。
+
+| 仓库与实际路径 | 目录报告字节数 | 目标子目录 |
+| --- | ---: | --- |
+| QuantStack/Wan2.2-I2V-A14B-GGUF 的 HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf | 10,792,055,296 | diffusion_models |
+| 同仓库 LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf | 10,792,055,296 | diffusion_models |
+| 同仓库 VAE/Wan2.1_VAE.safetensors | 253,815,318 | vae |
+| city96/umt5-xxl-encoder-gguf 的 umt5-xxl-encoder-Q5_K_M.gguf | 4,145,878,880 | text_encoders |
+| lightx2v/Wan2.2-Distill-Loras 的 wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors | 634,645,944 | loras |
+| 同仓库 wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors | 739,472,104 | loras |
+
+传输步骤与结果：
+
+1. curl 使用 --continue-at - 从 hf-mirror 下载 HighNoise，直连传输缓慢，切换工具前约 68.6 MB。直连 16 MiB 区间抽查报 curl: (28) Operation timed out after 20156 milliseconds with 3258639 out of 16777216 bytes received。
+2. 本机代理可完成首个 16 MiB 区间，中段区间报 curl: (28) Operation timed out after 18064 milliseconds with 159107 out of 16777216 bytes received。
+3. 以 aria2 --continue=true、8 路连接经本机代理续传同一个镜像 URL。下载跳转至 Hugging Face 的文件 CDN。多个连接报 errorCode=5 Too slow Downloading speed: 8368 <= 10240(B/s), host:us.aws.cdn.hf.co。最后只剩 1 路，14:18:49 显示 463 MiB（4%）、50 KiB/s，预计该文件仍需 55 小时 39 分钟。停止该次传输，保留 D:/ComfyUI_windows_portable/ComfyUI/models/diffusion_models/ 中的 HighNoise .part 和 .part.aria2 断点。分段写入产生的文件长度不代表已下载字节数。
+4. VAE 另用官方 huggingface_hub，HF_ENDPOINT 指向同一镜像并经本机代理。临时 .incomplete 文件持续为 0 B，停止该次运行。其余四件未开始传输。
+
+停止时 D 盘剩余 47,158,059,008 B。没有文件达到目录报告的长度，未发布任何 .part 为正式权重，未重启 ComfyUI。CP3 因大文件链路反复超时、传输降速和连接中止而停下，未切换模型来源。
+
 ## CP4 · 未执行
 
-CP3 无法核对指定 Wan 高／低噪声主权重，Wan 工作流未提交。
+CP3 已核对修订清单，但完整权重尚未落盘，Wan 工作流未提交。
 
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 的指定主权重仓库返回 HTTP 401，停在 CP3，暂无实测耗时或显存。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。修订后的 Wan 目录已核对，实际下载停在 CP3，暂无 Wan 生成耗时或显存数据。
