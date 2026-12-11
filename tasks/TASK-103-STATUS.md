@@ -62,6 +62,8 @@ diffusion_model.blocks.17.diff_m
 
 已配置的 `ghproxy.net` 镜像远端查询超过 15 秒仍未返回，终止该查询。用原始 [GitHub 上游](https://github.com/city96/ComfyUI-GGUF) 执行 `git ls-remote`，确认 `refs/heads/main` 同为 `6ea2651e7df66d7585f6ffee804b20e92fb38b8a`。按无更新分支完成核查，无需拉取、重启、对比复测或回滚。LoRA 警告数和耗时沿用 CP1 实测。
 
-## CP3 · 未执行
+## CP3 · 服务留在后台运行
 
-停止时修复版服务与 ComfyUI 已在上述地址后台监听。CP3 未验收，Wan 端到端流程仍待通过。
+- 服务 base URL 为 `http://100.123.190.57:8790`，PID 7796，`GET /healthz` 复验返回 HTTP 200 `{"ok": true}`。ComfyUI 0.45.6（PID 37328）仍只监听 `127.0.0.1:8188`，API 可用且队列为空。
+- 本机配置为 `E:/aiWork/火柴人视频制作/lowpoly-video-studio/service/config.json`。复验 Git 已忽略该文件，且未跟踪。开机自启未设。
+- CP1 已验证 Wan 任务生成、认证下载与视频规格，提交至下载完成 267.50 秒，记录 331 条 LoRA 未加载警告。CP2 查得 GGUF 与原始上游一致，无需更新或重跑。Orion 的远程实测留待凭据经安全渠道交接后进行。
