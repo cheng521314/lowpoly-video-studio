@@ -135,8 +135,20 @@ pip install sentencepiece protobuf
 
 三次 API 都把上述错误包装为 `Please make sure sentencepiece and protobuf are installed.`。第二步 pip 安装成功，但提示未能清理临时目录 `~entencepiece`。第三步 pip 安装成功，并报告 `descript-audiotools 0.7.2 requires protobuf<3.20,>=3.9.2, but you have protobuf 3.20.3 which is incompatible.`。直接导入 sentencepiece_model_pb2 也复现第三步的 runtime_version 错误。
 
-仅修改 ComfyUI 内置 Python。当前版本为 sentencepiece 0.2.3、protobuf 3.20.3。本机 ComfyUI 仍监听 127.0.0.1:8188。三步均未进入采样，也未触发 OOM，因此没有输出视频或 JPG。按补充条款停止。日志位于本地 __pycache__/task102-wan-{pure-python,sentencepiece,protobuf3203}.stderr.log。
+当时仅修改了 ComfyUI 内置 Python，测试结束时其中的版本为 sentencepiece 0.2.3、protobuf 3.20.3。三步均未进入采样，也未触发 OOM。日志位于本地 `__pycache__/task102-wan-{pure-python,sentencepiece,protobuf3203}.stderr.log`。
+
+### CP4 完成 · 隔离 tokenizer 依赖后生成视频
+
+收到自行修复的授权后，用实际 UMT5 GGUF 和原 `ComfyUI-GGUF` loader 验证 `sentencepiece 0.2.2` 搭配 `protobuf 3.20.3` 可加载 tokenizer，词表为 256,384，并成功编码样本文本。0.2.2 的生成代码使用 3.19.6 缺少的 `google.protobuf.internal.builder`。0.2.3 的生成代码改为导入 `google.protobuf.runtime_version`，3.19.6 和 3.20.3 均缺少该模块。
+
+已将共享的 ComfyUI 内置 Python 恢复为 `sentencepiece 0.2.2` 和 `protobuf 3.19.6`，满足 `descript-audiotools` 对 protobuf 的版本范围。Wan 测试进程以内置 Python 加载本地 `__pycache__/wan-tokenizer-compat/wheel` 中的 `sentencepiece 0.2.2` 和 `protobuf 3.20.3`。重启此测试实例时，确认 8188 已空闲，再从仓库根目录执行 `D:/ComfyUI_windows_portable/python_embeded/python.exe -B -s __pycache__/task102-wan-launch.py --windows-standalone-build --disable-auto-launch --listen 127.0.0.1 --port 8188`。常规启动会使用共享环境。
+
+沿用已提交的 `task102-wan-workflow.json`。本机 API 任务 `395a8e3a-3894-4067-9e93-6310147471c5` 的 history 为 `success`，两段采样完成，无 OOM。ComfyUI 日志记录 250.71 秒，从 API 提交至取回结果为 251.663 秒。以约两秒间隔采样，整卡显存峰值为 14,544 MiB。
+
+输出为 `D:/ComfyUI_windows_portable/ComfyUI/output/task102/wan_00001_.mp4`，339,849 B。ffprobe 解码计数确认 H.264、480×832、81 帧、16 fps、5.062012 秒。在 0.25、2.50、4.75 秒抽取 `task102-wan-frame1.jpg`、`task102-wan-frame2.jpg`、`task102-wan-frame3.jpg`。三张图中前臂角度变化，人物在画面中逐渐放大。
+
+服务日志 `__pycache__/task102-wan-overlay.stderr.log` 有 331 条 `lora key not loaded` 警告，例如 `diffusion_model.blocks.0.diff_m`。本次生成成功，两个 LightX2V LoRA 的全部参数是否生效仍待核验。
 
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并已被 ComfyUI 识别。CP4 的三项 tokenizer 兼容重试均失败，暂无完成单镜的耗时和峰值显存。
+CP1 至 CP4 已完成。H3 单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 2.2 单镜服务耗时 250.71 秒，采样显存峰值 14,544 MiB，输出已验证。Wan 日志记录了部分 LoRA 键未加载的警告。
