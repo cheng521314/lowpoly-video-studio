@@ -56,9 +56,11 @@ diffusion_model.blocks.16.diff_m
 diffusion_model.blocks.17.diff_m
 ```
 
-## CP2 · 未执行
+## CP2 · GGUF 上游无更新
 
-CP1 阻塞，未检查或更新 ComfyUI-GGUF 的 git 版本，未进行 LoRA 对比复测。
+本机 `D:/ComfyUI_windows_portable/ComfyUI/custom_nodes/ComfyUI-GGUF` 在 `main`，工作区干净，HEAD 为 `6ea2651e7df66d7585f6ffee804b20e92fb38b8a`，提交时间 `2026-01-12T13:55:28+01:00`，主题 `Only include metadata on new comfy versions`。
+
+已配置的 `ghproxy.net` 镜像远端查询超过 15 秒仍未返回，终止该查询。用原始 [GitHub 上游](https://github.com/city96/ComfyUI-GGUF) 执行 `git ls-remote`，确认 `refs/heads/main` 同为 `6ea2651e7df66d7585f6ffee804b20e92fb38b8a`。按无更新分支完成核查，无需拉取、重启、对比复测或回滚。LoRA 警告数和耗时沿用 CP1 实测。
 
 ## CP3 · 未执行
 
