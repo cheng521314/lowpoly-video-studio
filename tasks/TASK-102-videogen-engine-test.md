@@ -62,14 +62,24 @@ huggingface.co 本机超时。先测 `https://hf-mirror.com` 可达性；
 下载清单（先在镜像上核对仓库文件列表，文件名以仓库实际为准，
 量级对不上就停下报告，不要下错文件）：
 
+> 修正（2026-12-11 CP3 回执后）：初版把主权重仓库写成
+> city96/Wan2.2-I2V-A14B-GGUF 是错的（city96 只做 GGUF 节点），
+> 该仓库不存在，镜像返回 401 属正常。正确来源见下表。
+> 另注意：I2V-A14B 用的是 Wan 2.1 VAE（约 254 MB），不是 wan2.2_vae
+> （那是 TI2V-5B 的），不要下错。
+
 | 文件 | 来源仓库 | 放到 |
 | --- | --- | --- |
-| wan2.2_i2v_high_noise_14B_Q5_K_M.gguf（约 10.8 GiB） | city96/Wan2.2-I2V-A14B-GGUF | models/diffusion_models/ |
-| wan2.2_i2v_low_noise_14B_Q5_K_M.gguf（约 10.8 GiB） | 同上 | models/diffusion_models/ |
-| umt5-xxl-encoder-Q5_K_M.gguf（约 4–5 GiB） | city96/umt5-xxl-encoder-gguf | models/text_encoders/ |
-| wan2.2_vae.safetensors（约 1.4 GiB） | Comfy-Org/Wan_2.2_ComfyUI_Repackaged 的 split_files/vae/ | models/vae/ |
-| wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors | lightx2v/Wan2.2-Distill-Loras | models/loras/ |
-| wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors | 同上 | models/loras/ |
+| Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf（约 10 GiB，在 HighNoise/ 子目录） | QuantStack/Wan2.2-I2V-A14B-GGUF | models/diffusion_models/ |
+| Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf（约 10 GiB，在 LowNoise/ 子目录） | 同上 | models/diffusion_models/ |
+| Wan2.1_VAE.safetensors（约 254 MB，在 VAE/ 子目录） | 同上 | models/vae/ |
+| umt5-xxl-encoder-Q5_K_M.gguf（约 4–5 GiB） | city96/umt5-xxl-encoder-gguf；若 401 改下 Comfy-Org/Wan_2.2_ComfyUI_Repackaged 的 split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors（约 6.7 GiB） | models/text_encoders/ |
+| wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors | lightx2v/Wan2.2-Distill-Loras（文件名以仓库列表为准，找 i2v + 4steps + high_noise） | models/loras/ |
+| wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors | 同上（i2v + 4steps + low_noise） | models/loras/ |
+
+QuantStack 仓库若也 401，备选 bullerwins/Wan2.2-I2V-A14B-GGUF
+（扁平文件名 wan2.2_i2v_high_noise_14B_Q5_K_M.gguf /
+wan2.2_i2v_low_noise_14B_Q5_K_M.gguf）。两个仓库都下不了再停下报告。
 
 下载工具不限（curl / aria2 / huggingface_hub + HF_ENDPOINT 指向镜像），
 要求断点续传。逐个记录：实际文件名、字节数、下载耗时、D 盘剩余空间。
