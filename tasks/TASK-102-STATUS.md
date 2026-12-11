@@ -40,7 +40,7 @@ ModuleNotFoundError: No module named 'mmpose'
 [WARNING] Cannot import D:\ComfyUI_windows_portable\ComfyUI\custom_nodes\ComfyUI-MuseTalk_FSH module for custom nodes: No module named 'mmpose'
 ```
 
-CP1 的节点失败专条只说明 GGUF 导入失败的处理，未说明如何处理另一个自定义节点导入失败。按任务铁律在 CP1 回传后停止。ComfyUI 保持本机监听，未安装或更新依赖。
+首次 CP1 回传时按旧版文档停下。同步到 eb895fb 后，补充条款明确忽略 MuseTalk 导入失败。复核 GET /system_stats 返回 0.45.6，GET /object_info 确认 UnetLoaderGGUF 与 CLIPLoaderGGUF 已注册。两项标准均满足，**CP1 通过**。ComfyUI 保持本机监听。
 
 ## CP2 · 待执行
 
@@ -56,4 +56,4 @@ H3 工作流尚未开始，尝试次数为 0。
 
 ## 结论
 
-ComfyUI API 与 GGUF 节点可用，MuseTalk 节点因缺少 mmpose 导入失败。H3 与 Wan 均尚未实测，暂无单镜耗时及峰值显存。
+CP1 通过。H3 与 Wan 尚待实测。
