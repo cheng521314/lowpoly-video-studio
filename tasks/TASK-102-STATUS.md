@@ -109,10 +109,20 @@ HTTP 401
 
 按原参数重启 ComfyUI。GET /system_stats 返回 0.45.6，PID 50732 只监听 127.0.0.1:8188。GET /object_info 的 UnetLoaderGGUF、CLIPLoaderGGUF、VAELoader 和 LoraLoaderModelOnly 均已列出对应的新文件。CP3 通过。
 
-## CP4 · 待实测
+## CP4 · Wan 提交后在 tokenizer 导入处阻塞
 
-CP3 已通过，Wan 工作流待实测。
+CP3 提交 95ad016 已推送。沿用 CP2 的 task102-stickman.png 和完整英文提示词。工作流 task102-wan-workflow.json 采用 480×832、81 帧、16 fps、CFG 1。高、低噪声专家分别挂对应的 4 步 LightX2V LoRA，用 Euler/simple 分别采样第 0–2 步和第 2–4 步。
+
+POST /prompt 接受工作流，node_errors 为空，任务 ID f1c9b6d8-9f08-464e-93a8-cb85ea6d7e0f。GET /history 显示节点 5 CLIPLoaderGGUF 执行错误。日志原文如下。
+
+```text
+ImportError: cannot import name 'builder' from 'google.protobuf.internal' (D:\ComfyUI_windows_portable\python_embeded\Lib\site-packages\google\protobuf\internal\__init__.py)
+ImportError: Please make sure sentencepiece and protobuf are installed.
+pip install sentencepiece protobuf
+```
+
+内置 Python 的 find_spec 能定位 sentencepiece 和 google.protobuf。错误来自 sentencepiece_model_pb2.py 导入 google.protobuf.internal.builder，加载 UMT5 GGUF tokenizer 时中止。服务日志 9.45 秒，API 提交至取回失败状态 10.513 秒，整卡显存采样峰值 2,303 MiB，仅代表失败前的加载。本次未到采样阶段，也未触发 OOM。按任务在未覆盖的依赖错误处停止，未换编码器或安装依赖。没有输出视频或预览帧。
 
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并可在 ComfyUI 模型列表中选择，生成耗时和显存待 CP4 测量。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并已被 ComfyUI 识别。CP4 被 tokenizer 依赖导入异常阻塞，暂无完成单镜的耗时和峰值显存。
