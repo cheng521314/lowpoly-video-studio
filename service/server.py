@@ -143,6 +143,15 @@ def build_workflow(task):
             wf["10"]["inputs"]["end_image"] = ["16", 0]
         wf["11"]["inputs"]["noise_seed"] = seed
         wf["12"]["inputs"]["noise_seed"] = seed
+        use_lora = task.get("lora", True)
+        steps = int(task.get("steps") or (4 if use_lora else 20))
+        cfg = float(task.get("cfg") or (1.0 if use_lora else 3.5))
+        if not use_lora:
+            wf["11"]["inputs"]["model"] = ["1", 0]
+            wf["12"]["inputs"]["model"] = ["2", 0]
+        wf["11"]["inputs"].update(steps=steps, cfg=cfg, end_at_step=steps // 2)
+        wf["12"]["inputs"].update(steps=steps, cfg=cfg,
+                                  start_at_step=steps // 2, end_at_step=steps)
         wf["15"]["inputs"]["filename_prefix"] = f"svc/{task['id']}"
     else:
         wf = copy.deepcopy(H3_TEMPLATE)
@@ -154,6 +163,8 @@ def build_workflow(task):
                         "inputs": {"image": task["_last_frame_name"]}}
             wf["6"]["inputs"]["last_frame"] = ["21", 0]
         wf["10"]["inputs"]["noise_seed"] = seed
+        if task.get("steps"):
+            wf["8"]["inputs"]["steps"] = int(task["steps"])
         wf["15"]["inputs"]["filename_prefix"] = f"svc/{task['id']}"
     return wf
 
@@ -293,7 +304,8 @@ class Handler(BaseHTTPRequestHandler):
             "duration": req.get("duration", 5), "ratio": req.get("ratio", "9:16"),
             "resolution": req.get("resolution", "480p"),
             "seed": req.get("seed"), "width": req.get("width"),
-            "height": req.get("height"),
+            "height": req.get("height"), "steps": req.get("steps"),
+            "cfg": req.get("cfg"), "lora": req.get("lora", True),
             "status": "queued", "created_at": int(time.time()),
         }
         with tasks_lock:
