@@ -19,10 +19,26 @@ int() argument must be a string, a bytes-like object or a real number, not 'None
 
 按任务规定在该服务代码报错处停止，未修改服务源码、工作流或内置 Python 的启动配置。
 
+### CP1 复测 · 修复版通过 seed 处理，尺寸校验失败
+
+- 同步至 `fbc71ac` 并阅读任务补充。确认旧 ComfyUI 队列为空，停止服务 PID 9708 和 ComfyUI PID 31924。保留本机配置及已安装的 overlay，用系统 Python 3.10.11 启动新服务 PID 22508。此次服务使用 `service/comfy_bootstrap.py` 启动 ComfyUI，监听 PID 40976。核验监听仍为 `100.123.190.57:8790` 和 `127.0.0.1:8188`。本地 curl 重验 `GET /healthz` 返回 HTTP 200，无认证头的任务 POST 返回 HTTP 401。
+- 沿用 CP1 请求提交 `wan2.2-i2v`，`duration=5`、`ratio=9:16`、`resolution=480p`，使用原英文提示词和原测试图的 data URI。任务 `task-af1983ad5bfc4c2a` 从 `queued` 转为 `running`，在提交后 16.23 秒取回 `failed`，API 错误原文为 `HTTP Error 400: Bad Request`。输入图已上传，ComfyUI 已收到工作流，原 `seed` 崩溃未再发生。
+- `service/comfyui.log` 的校验报错原文如下。
+
+```text
+[ERROR] Failed to validate prompt for output 15:
+[ERROR] * WanImageToVideo 10:
+[ERROR]   - Failed to convert an input value to a INT value: height, None, int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[ERROR]   - Failed to convert an input value to a INT value: width, None, int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[ERROR] Output will be ignored
+```
+
+`service/server.py:292–293` 将请求中省略的 `width` 和 `height` 存为 `None`，而 `service/server.py:130–131` 在键存在时取其值，覆盖了 `480p`、`9:16` 对应的 480×832。ComfyUI 在校验阶段拒绝工作流。本轮未进入 tokenizer 或 LoRA 加载，没有可摘录的 LoRA 键、MP4 或 ffprobe 结果。按任务规定停下，服务源码与工作流均未修改。
+
 ## CP2 · 未执行
 
 CP1 阻塞，未检查或更新 ComfyUI-GGUF 的 git 版本，未进行 LoRA 对比复测。
 
 ## CP3 · 未执行
 
-停止时服务和 ComfyUI 已在上述地址后台监听。CP3 未验收，Wan 端到端流程仍待通过。
+停止时修复版服务与 ComfyUI 已在上述地址后台监听。CP3 未验收，Wan 端到端流程仍待通过。
