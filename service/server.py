@@ -127,8 +127,8 @@ def build_workflow(task):
     ratio = task.get("ratio", "9:16")
     resolution = task.get("resolution", "480p")
     w, h = RESOLUTIONS[model][resolution][ratio]
-    w = task.get("width", w)
-    h = task.get("height", h)
+    w = task.get("width") or w
+    h = task.get("height") or h
     duration = float(task.get("duration", 5))
     seed = int(task["seed"]) if task.get("seed") is not None else secrets.randbelow(2**31)
     if model == "wan2.2-i2v":
