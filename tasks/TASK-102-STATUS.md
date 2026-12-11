@@ -92,10 +92,27 @@ HTTP 401
 
 停止时 D 盘剩余 47,158,059,008 B。没有文件达到目录报告的长度，未发布任何 .part 为正式权重，未重启 ComfyUI。CP3 因大文件链路反复超时、传输降速和连接中止而停下，未切换模型来源。
 
-## CP4 · 未执行
+### CP3 完成 · 魔搭手动下载核验
 
-CP3 已核对修订清单，但完整权重尚未落盘，Wan 工作流未提交。
+用户完成浏览器下载。魔搭 ModelScope 的公开目录及六个文件链接已核对，归档目录为 D:/ComfyUI_windows_portable/ComfyUI/models/。下表六个文件名、目录与目录所报字节数一致，合计 27,357,922,838 B。三个 GGUF 文件头为 GGUF v3，三个 safetensors 的 JSON 头及张量偏移与文件长度一致。未记录浏览器下载耗时。核验时 D 盘剩余 29,318,516,736 B。
+
+| 相对 models 的路径 | 核验字节数 |
+| --- | ---: |
+| `diffusion_models/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf` | 10,792,055,296 |
+| `diffusion_models/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf` | 10,792,055,296 |
+| `vae/Wan2.1_VAE.safetensors` | 253,815,318 |
+| `text_encoders/umt5-xxl-encoder-Q5_K_M.gguf` | 4,145,878,880 |
+| `loras/wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors` | 634,645,944 |
+| `loras/wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors` | 739,472,104 |
+
+[QuantStack 魔搭仓库](https://modelscope.cn/models/QuantStack/Wan2.2-I2V-A14B-GGUF/files) · [city96 魔搭仓库](https://modelscope.cn/models/city96/umt5-xxl-encoder-gguf/files) · [LightX2V 魔搭仓库](https://modelscope.cn/models/lightx2v/Wan2.2-Distill-Loras/files)
+
+按原参数重启 ComfyUI。GET /system_stats 返回 0.45.6，PID 50732 只监听 127.0.0.1:8188。GET /object_info 的 UnetLoaderGGUF、CLIPLoaderGGUF、VAELoader 和 LoraLoaderModelOnly 均已列出对应的新文件。CP3 通过。
+
+## CP4 · 待实测
+
+CP3 已通过，Wan 工作流待实测。
 
 ## 结论
 
-CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。修订后的 Wan 目录已核对，实际下载停在 CP3，暂无 Wan 生成耗时或显存数据。
+CP1 通过。H3 已跑通，单镜服务耗时 164.47 秒，采样显存峰值 15,844 MiB。Wan 六个权重均到位并可在 ComfyUI 模型列表中选择，生成耗时和显存待 CP4 测量。
