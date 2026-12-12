@@ -1,0 +1,429 @@
+{
+  "media": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.640028",
+        "width": 1080,
+        "height": 1920,
+        "coded_width": 1088,
+        "coded_height": 1920,
+        "has_b_frames": 2,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "level": 40,
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "iec61966-2-1",
+        "color_primaries": "bt709",
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "refs": 4,
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "24/1",
+        "avg_frame_rate": "24/1",
+        "time_base": "1/12288",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 831488,
+        "duration": "67.666667",
+        "bit_rate": "9606928",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "1624",
+        "nb_read_frames": "1624",
+        "extradata_size": 51,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc63.1.100 libx264"
+        }
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "mime_codec_string": "mp4a.40.2",
+        "sample_fmt": "fltp",
+        "sample_rate": "24000",
+        "channels": 1,
+        "channel_layout": "mono",
+        "bits_per_sample": 0,
+        "initial_padding": 1024,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/24000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 1624000,
+        "duration": "67.666667",
+        "bit_rate": "100771",
+        "nb_frames": "1587",
+        "nb_read_frames": "1586",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler"
+        }
+      }
+    ],
+    "format": {
+      "filename": "episodes/古人夏天吃冰/成片/古人夏天吃冰.mp4",
+      "nb_streams": 2,
+      "nb_programs": 0,
+      "nb_stream_groups": 0,
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "format_long_name": "QuickTime / MOV",
+      "start_time": "0.000000",
+      "duration": "67.666667",
+      "size": "82152367",
+      "bit_rate": "9712595",
+      "probe_score": 100,
+      "tags": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "encoder": "Lavf63.1.100"
+      }
+    }
+  },
+  "shots": [
+    {
+      "shot": 1,
+      "narration_seconds": 2.16,
+      "frames": 59,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "大夏天，",
+        "他居然掏",
+        "出一碗冰！"
+      ]
+    },
+    {
+      "shot": 2,
+      "narration_seconds": 1.76,
+      "frames": 49,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "整条街的人",
+        "都看傻了。"
+      ]
+    },
+    {
+      "shot": 3,
+      "narration_seconds": 3.28,
+      "frames": 86,
+      "slowdown": 1.178082191780822,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "邻居扇着扇",
+        "子直摇头，",
+        "这不可能！"
+      ]
+    },
+    {
+      "shot": 4,
+      "narration_seconds": 3.44,
+      "frames": 90,
+      "slowdown": 1.2328767123287672,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "冰贩掀开后",
+        "院的木门，",
+        "冷气直往",
+        "外冒。"
+      ]
+    },
+    {
+      "shot": 5,
+      "narration_seconds": 2.4,
+      "frames": 65,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "地下，",
+        "藏着一整",
+        "窖的冰！"
+      ]
+    },
+    {
+      "shot": 6,
+      "narration_seconds": 2.96,
+      "frames": 78,
+      "slowdown": 1.0684931506849316,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "半年前冬天，",
+        "他带人在",
+        "河面凿冰。"
+      ]
+    },
+    {
+      "shot": 7,
+      "narration_seconds": 2.08,
+      "frames": 57,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "冰块切成",
+        "大方砖。"
+      ]
+    },
+    {
+      "shot": 8,
+      "narration_seconds": 1.92,
+      "frames": 54,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "绳子捆好，",
+        "装上牛车。"
+      ]
+    },
+    {
+      "shot": 9,
+      "narration_seconds": 1.44,
+      "frames": 41,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "连夜运回",
+        "镇子。"
+      ]
+    },
+    {
+      "shot": 10,
+      "narration_seconds": 2.64,
+      "frames": 71,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "一层冰，",
+        "一层稻草，",
+        "码进冰窖。"
+      ]
+    },
+    {
+      "shot": 11,
+      "narration_seconds": 3.92,
+      "frames": 101,
+      "slowdown": 1.3,
+      "freeze_frames_approx": 7,
+      "fragments": [
+        "土和稻草",
+        "隔热，",
+        "外面三十度，",
+        "里面还是",
+        "零度。"
+      ]
+    },
+    {
+      "shot": 12,
+      "narration_seconds": 2.8,
+      "frames": 75,
+      "slowdown": 1.0273972602739727,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "半年后夏天，",
+        "冰摊前排",
+        "起长队。"
+      ]
+    },
+    {
+      "shot": 13,
+      "narration_seconds": 2.24,
+      "frames": 61,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "冰敲碎，",
+        "浇上红果浆。"
+      ]
+    },
+    {
+      "shot": 14,
+      "narration_seconds": 2.16,
+      "frames": 59,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "一碗冰，",
+        "卖一串铜钱。"
+      ]
+    },
+    {
+      "shot": 15,
+      "narration_seconds": 2.48,
+      "frames": 66,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "抢冰的人把",
+        "摊子围得",
+        "水泄不通。"
+      ]
+    },
+    {
+      "shot": 16,
+      "narration_seconds": 3.84,
+      "frames": 100,
+      "slowdown": 1.3,
+      "freeze_frames_approx": 6,
+      "fragments": [
+        "酒楼里，",
+        "青铜冰鉴",
+        "镇着酒，",
+        "官员喝得",
+        "直咂嘴。"
+      ]
+    },
+    {
+      "shot": 17,
+      "narration_seconds": 1.84,
+      "frames": 51,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "只有邻居热得",
+        "瘫在石阶上。"
+      ]
+    },
+    {
+      "shot": 18,
+      "narration_seconds": 2.8,
+      "frames": 74,
+      "slowdown": 1.0136986301369864,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "夜里，",
+        "他偷偷把冰",
+        "埋进院子。"
+      ]
+    },
+    {
+      "shot": 19,
+      "narration_seconds": 2.32,
+      "frames": 63,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "第二天挖开，",
+        "只剩一滩水！"
+      ]
+    },
+    {
+      "shot": 20,
+      "narration_seconds": 1.92,
+      "frames": 54,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "冰贩笑着递过",
+        "去一碗冰。"
+      ]
+    },
+    {
+      "shot": 21,
+      "narration_seconds": 2.0,
+      "frames": 55,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "藏冰靠窖，",
+        "不靠埋。"
+      ]
+    },
+    {
+      "shot": 22,
+      "narration_seconds": 2.0,
+      "frames": 55,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "夕阳下，",
+        "冰摊收摊了。"
+      ]
+    },
+    {
+      "shot": 23,
+      "narration_seconds": 3.36,
+      "frames": 88,
+      "slowdown": 1.2054794520547945,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "古人夏天",
+        "吃冰，",
+        "靠的是冬天。"
+      ]
+    },
+    {
+      "shot": 24,
+      "narration_seconds": 2.72,
+      "frames": 72,
+      "slowdown": 1.0,
+      "freeze_frames_approx": 0,
+      "fragments": [
+        "窖里的冰，",
+        "还够卖一",
+        "整个夏天。"
+      ]
+    }
+  ]
+}

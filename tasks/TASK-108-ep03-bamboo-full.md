@@ -3,10 +3,10 @@
 先读 EDITING-STANDARD.md，全部按标准执行。成片无字幕版。
 
 ## 输入
-assets/EP03_竹水管_28镜分镜图片/ 28张（Orion已验收：BOOM框文字正确、人物一致、一景多机位）。
+episodes/竹水管/分镜/ 28张（Orion已验收：BOOM框文字正确、人物一致、一景多机位）。
 
 ## 1 生成28镜
-本地H3纯视频无音轨，480x832 24fps约3秒/镜，renders/ep03/shots/shot-01..28.mp4。
+本地H3纯视频无音轨，480x832 24fps约3秒/镜，episodes/竹水管/镜头/shot-01..28.mp4。
 运动提示词通用后缀：big exaggerated cartoon motion, fast lively movement, camera slowly pushes in, no speech, no subtitles, keep comic burst frame and its text stable and readable, characters keep same design
 逐镜动作：1 water gushing from bamboo pipe, craftsman proud 2 neighbor carrying water buckets stops shocked 3 neighbor points and questions angrily 4 craftsman walks up stone path into bamboo forest 5 craftsman taps thick bamboo choosing 6 dragging cut bamboo downhill 7 chiseling bamboo joints 8 red-hot iron rod smoking through joint 9 lifting bamboo tube looking through it 10 connecting bamboo pipes on hillside 11 wrapping joint with rope and paste 12 camera pans along pipe down slope 13 cross-section water flowing downhill 14 spring water entering pipe mouth 15 crowd gathering at pipe outlet 16 water bursts out crowd cheering 17 neighbor catches water amazed 18 villagers washing clothes and vegetables 19 neighbor secretly connecting his own pipe 20 pipe going up over roof uneven 21 no water dripping neighbor shocked 22 craftsman points at high point of pipe 23 water flows again neighbor jumps happy 24 neighbor thumbs up convinced 25 sunset pipe through village camera pulls back 26 modern villagers using bamboo pipe 27 craftsman hugs bamboo pipe smiling 28 sunset wide shot village and pipe
 
@@ -41,4 +41,4 @@ assets/EP03_竹水管_28镜分镜图片/ 28张（Orion已验收：BOOM框文字�
 28 山上的水，至今还在自己流进他家。
 
 ## 3 剪辑（按EDITING-STANDARD）
-旁白去空白、语速约300字/分（必要时atempo1.1-1.15）、段间空白≤0.25秒；每镜时长=旁白+0.25秒；1080x1920；无字幕无贴字（BOOM框已在画面里）；音效：水流、砍竹、喷水欢呼低音量不盖旁白。成片 renders/ep03/ep03-bamboo-final.mp4，目标65-75秒，完整解码检查，git add -f 成片push，STATUS记录时长。
+旁白去空白、语速约300字/分（必要时atempo1.1-1.15）、段间空白≤0.25秒；每镜时长=旁白+0.25秒；1080x1920；无字幕无贴字（BOOM框已在画面里）；音效：水流、砍竹、喷水欢呼低音量不盖旁白。成片 episodes/竹水管/成片/竹水管.mp4，目标65-75秒，完整解码检查，git add -f 成片push，STATUS记录时长。

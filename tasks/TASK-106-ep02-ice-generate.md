@@ -1,10 +1,10 @@
 # TASK-106 EP02《古人夏天吃冰》24镜批量生成
 
 ## 输入
-assets/EP02_v2_古人夏天吃冰_24镜分镜图片/ 下 24 张 PNG（01-24）。
+episodes/古人夏天吃冰/分镜/成片版（24镜）/ 下 24 张 PNG（01-24）。
 
 ## 任务
-用本地 videogen 服务（H3 引擎，纯视频无音轨 audio:false）逐镜图生视频，输出到 renders/ep02-ice/shots/，命名 shot-01.mp4 … shot-24.mp4。每镜约3秒，480x832，24fps。
+用本地 videogen 服务（H3 引擎，纯视频无音轨 audio:false）逐镜图生视频，输出到 episodes/古人夏天吃冰/镜头/，命名 shot-01.mp4 … shot-24.mp4。每镜约3秒，480x832，24fps。
 
 ## 运动提示词（英文，逐镜）
 通用后缀：big exaggerated cartoon motion, fast lively movement, camera slowly pushes in, no speech, no subtitles, no text, characters keep same design

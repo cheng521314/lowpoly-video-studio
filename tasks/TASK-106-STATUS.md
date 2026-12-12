@@ -1,8 +1,8 @@
 # TASK-106 · EP02《古人夏天吃冰》24 镜生成回执
 
-生成并验收 **24/24 镜**。本地目录为 `renders/ep02-ice/shots/`，视频由 Git 忽略。
+生成并验收 **24/24 镜**。本地目录为 `episodes/古人夏天吃冰/镜头/`，视频由 Git 忽略。
 
-已同步到 `cda6b5a`。输入为 `assets/EP02_v2_古人夏天吃冰_24镜分镜图片/` 的 01–24 PNG，逐镜使用任务文档的英文动作提示词及通用后缀。启动本机封装服务后，`/healthz` 返回 HTTP 200。通过服务顺序提交 `minimax-h3`、`duration=3`、`width=480`、`height=832`、`audio=false`。
+已同步到 `cda6b5a`。输入为 `episodes/古人夏天吃冰/分镜/成片版（24镜）/` 的 01–24 PNG，逐镜使用任务文档的英文动作提示词及通用后缀。启动本机封装服务后，`/healthz` 返回 HTTP 200。通过服务顺序提交 `minimax-h3`、`duration=3`、`width=480`、`height=832`、`audio=false`。
 
 逐文件使用 `ffprobe -count_frames` 检查帧数、时长和流类型，用 `ffmpeg -xerror` 完整解码视频。通过项均为 480×832、24 fps、73 帧、约 3.042 秒、无音轨。H3 将请求的 72 帧对齐到 73 帧。
 

@@ -1,0 +1,19 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Subtitle,SimHei,95,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,0,2,40,40,345,1
+Style: Plate,SimHei,127,&H0036EBFF,&H000000FF,&H00171728,&H800F1020,-1,0,0,0,100,100,0,0,1,10,5,8,40,40,185,1
+Style: Board,SimHei,100,&H002D3773,&H000000FF,&H001B2140,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:01.20,Subtitle,,0,0,0,,半年后夏天，
+Dialogue: 1,0:00:01.20,0:00:02.00,Subtitle,,0,0,0,,冰摊前排
+Dialogue: 1,0:00:02.00,0:00:02.80,Subtitle,,0,0,0,,起长队。
+Dialogue: 2,0:00:00.00,0:00:01.35,Board,,0,0,0,,{\an5\pos(540,250)\frz-8\fscx58\fscy58\t(0,160,\fscx111\fscy111)\t(160,280,\fscx100\fscy100)\fad(35,120)\p1}m 24 0 l 464 0 l 488 24 l 488 162 l 464 186 l 24 186 l 0 162 l 0 24
+Dialogue: 3,0:00:00.00,0:00:01.35,Plate,,0,0,0,,{\an5\pos(540,250)\frz-8\fscx58\fscy58\t(0,160,\fscx111\fscy111)\t(160,280,\fscx100\fscy100)\fad(35,120)}半年后

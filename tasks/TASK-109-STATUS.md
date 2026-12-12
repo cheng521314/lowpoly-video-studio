@@ -5,7 +5,7 @@
 | 方法与路径 | 用法和返回 |
 | --- | --- |
 | GET /api/v1/files/list?path=. | JSON 数组，每项含 name、size（字节）、mtime（Unix 秒）、is_dir（布尔值） |
-| GET /api/v1/files/download?path=renders/ep03/ep03-bamboo-final.srt | 返回 application/octet-stream 和 Content-Length |
+| GET /api/v1/files/download?path=episodes/竹水管/字幕/竹水管.srt | 返回 application/octet-stream 和 Content-Length |
 | POST /api/v1/files/upload?path=assets/example.bin | 请求体直接放二进制，提供 Content-Length，不用 multipart 或分块传输。自动创建父目录，完整接收后替换同名文件，返回 `{"ok":true,"size":字节数}` |
 
 上传和下载均按 500 MiB（524288000 字节）限制，按 1 MiB 分块读写。拒绝绝对路径、上级目录、.git 路径、符号链接及 Windows 重解析点。额外保护包含密钥的本机 service/config.json。授权客户端可覆盖仓库中的普通文件，包括代码。

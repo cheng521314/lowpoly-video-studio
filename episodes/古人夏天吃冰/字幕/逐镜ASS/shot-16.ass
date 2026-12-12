@@ -1,0 +1,19 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Subtitle,SimHei,95,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,0,2,40,40,345,1
+Style: Plate,SimHei,127,&H0036EBFF,&H000000FF,&H00171728,&H800F1020,-1,0,0,0,100,100,0,0,1,10,5,8,40,40,185,1
+Style: Board,SimHei,100,&H002D3773,&H000000FF,&H001B2140,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:00.77,Subtitle,,0,0,0,,酒楼里，
+Dialogue: 1,0:00:00.77,0:00:01.54,Subtitle,,0,0,0,,青铜冰鉴
+Dialogue: 1,0:00:01.54,0:00:02.30,Subtitle,,0,0,0,,镇着酒，
+Dialogue: 1,0:00:02.30,0:00:03.07,Subtitle,,0,0,0,,官员喝得
+Dialogue: 1,0:00:03.07,0:00:03.84,Subtitle,,0,0,0,,直咂嘴。
