@@ -287,18 +287,21 @@ def worker():
         work_queue.task_done()
 
 
-REPO = HERE.parent
+FILE_ROOTS = {
+    "repo": HERE.parent,
+    "videoedit": Path("E:/aiWork/微信公众号/视频编辑"),
+}
 FILE_LIMIT = 500 * 1024 * 1024
 FILE_API = "/api/v1/files/"
 PRIVATE_CONFIG = CONFIG_PATH.resolve()
 
 
-def repo_path(raw):
+def file_path(root, raw):
     # Check Windows syntax before touching the filesystem (including UNC paths).
     raw = raw.replace("\\", "/")
     if raw.startswith("/") or ":" in raw or "\x00" in raw:
         raise PermissionError
-    path = REPO
+    path = root
     for part in raw.split("/"):
         if part in ("", "."):
             continue
@@ -314,8 +317,8 @@ def repo_path(raw):
             raise PermissionError
     # Resolve existing short-name aliases too, including those of private files.
     path = path.resolve()
-    if (not path.is_relative_to(REPO) or path == PRIVATE_CONFIG
-            or any(part.lower() == ".git" for part in path.relative_to(REPO).parts)):
+    if (not path.is_relative_to(root) or path == PRIVATE_CONFIG
+            or any(part.lower() == ".git" for part in path.relative_to(root).parts)):
         raise PermissionError
     return path
 
@@ -347,12 +350,16 @@ class Handler(BaseHTTPRequestHandler):
             paths = params.get("path", [])
             if len(paths) != 1 or (not paths[0] and action != "list"):
                 raise ValueError
-            path = repo_path(paths[0])
+            roots = params.get("root", ["repo"])
+            if len(roots) != 1 or roots[0] not in FILE_ROOTS:
+                return self.send_json(400, {"error": "expected one root: repo or videoedit"})
+            root = FILE_ROOTS[roots[0]]
+            path = file_path(root, paths[0])
             if action == "list":
                 rows = []
                 for item in path.iterdir():
                     try:
-                        info = repo_path(item.relative_to(REPO).as_posix()).stat()
+                        info = file_path(root, item.relative_to(root).as_posix()).stat()
                     except (PermissionError, FileNotFoundError):
                         continue
                     rows.append({"name": item.name, "size": info.st_size, "mtime": info.st_mtime,
