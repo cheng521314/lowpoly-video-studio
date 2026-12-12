@@ -14,5 +14,6 @@ __pycache__/
 /service/config.json
 /service/service.log
 /service/comfyui.log
+/service/narration.log
 /service/tasks.json
 /service/files/

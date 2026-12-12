@@ -17,11 +17,14 @@ import copy
 import json
 import os
 import queue
+import re
 import secrets
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -33,6 +36,11 @@ CFG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 FILES_DIR = HERE / "files"
 FILES_DIR.mkdir(exist_ok=True)
 TASKS_PATH = HERE / "tasks.json"
+VIDEO_TASKS = "/api/v3/contents/generations/tasks"
+TTS_TASKS = "/api/v1/tts/tasks"
+TTS_AUDIO = re.compile(r"/files/(tts-[0-9a-f]{16})/([0-9]{2})\.wav")
+TTS_MAX_SEGMENTS = 12
+TTS_MAX_CHARS = 250
 
 WAN_TEMPLATE = json.loads((HERE / "workflow-wan.json").read_text(encoding="utf-8"))
 H3_TEMPLATE = json.loads((HERE / "workflow-h3.json").read_text(encoding="utf-8"))
@@ -209,6 +217,52 @@ def run_task(task):
     raise RuntimeError("task timed out")
 
 
+def release_comfy_for_tts():
+    try:
+        state = comfy("/queue", timeout=5)
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, ConnectionRefusedError):
+            return
+        raise
+    if state["queue_running"] or state["queue_pending"]:
+        raise RuntimeError("ComfyUI has active tasks outside the service queue")
+    request = urllib.request.Request(
+        CFG["comfy_url"].rstrip("/") + "/free",
+        data=b'{"unload_models":true,"free_memory":true}',
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=5):
+        pass
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        devices = comfy("/system_stats", timeout=5)["devices"]
+        if devices and devices[0]["type"] == "cuda" and devices[0]["vram_free"] >= 10 * 1024**3:
+            return
+        time.sleep(1)
+    raise RuntimeError("ComfyUI did not release enough GPU memory for narration")
+
+
+def run_narration(task):
+    config = CFG["tts"]
+    release_comfy_for_tts()
+    with tempfile.TemporaryDirectory(prefix=".tts-", dir=FILES_DIR) as temporary:
+        output = Path(temporary) / "audio"
+        output.mkdir()
+        job = {"config": config, "segments": task["segments"], "output": str(output)}
+        with (HERE / "narration.log").open("ab") as log:
+            result = subprocess.run(
+                [config["python"], "-u", str(HERE / "narration.py")],
+                input=json.dumps(job).encode(), stdout=log, stderr=log, timeout=1200,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        if result.returncode:
+            raise RuntimeError(f"Narration subprocess exited with code {result.returncode}")
+        for index in range(1, len(task["segments"]) + 1):
+            if (output / f"{index:02d}.wav").stat().st_size <= 44:
+                raise RuntimeError(f"Empty narration audio for segment {index}")
+        output.rename(FILES_DIR / task["id"])
+
+
 def worker():
     while True:
         task_id = work_queue.get()
@@ -218,7 +272,10 @@ def worker():
             task["started_at"] = int(time.time())
         save_tasks()
         try:
-            run_task(task)
+            if task["model"] == "qwen3-tts":
+                run_narration(task)
+            else:
+                run_task(task)
             task["status"] = "succeeded"
         except Exception as e:  # noqa: BLE001 - report to caller via task record
             task["status"] = "failed"
@@ -251,19 +308,39 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True})
         if not self.authed():
             return self.send_json(401, {"error": "unauthorized"})
-        prefix = "/api/v3/contents/generations/tasks/"
-        if self.path.startswith(prefix):
-            task_id = self.path[len(prefix):].strip("/")
+        routes = self.path.rstrip("/").rsplit("/", 1)
+        if routes[0] in (VIDEO_TASKS, TTS_TASKS):
+            route, task_id = routes
             with tasks_lock:
                 task = tasks.get(task_id)
-            if not task:
+            if not task or (task["model"] == "qwen3-tts") != (route == TTS_TASKS):
                 return self.send_json(404, {"error": "task not found"})
             out = {"id": task_id, "status": task["status"], "model": task["model"]}
-            if task["status"] == "succeeded":
+            if out["status"] == "succeeded" and route == TTS_TASKS:
+                out["content"] = {"audio_urls": [
+                    f"/files/{task_id}/{index:02d}.wav" for index in range(1, len(task["segments"]) + 1)
+                ]}
+            elif out["status"] == "succeeded":
                 out["content"] = {"video_url": f"/files/{task_id}.mp4"}
             if task.get("error"):
                 out["error"] = task["error"]
             return self.send_json(200, out)
+        audio_match = TTS_AUDIO.fullmatch(self.path)
+        if audio_match:
+            task_id, index = audio_match.groups()
+            with tasks_lock:
+                task = tasks.get(task_id)
+                succeeded = task and task["status"] == "succeeded"
+            audio = FILES_DIR / task_id / f"{index}.wav"
+            if not succeeded or not audio.is_file():
+                return self.send_json(404, {"error": "file not found"})
+            data = audio.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.startswith("/files/") and self.path.endswith(".mp4"):
             f = FILES_DIR / Path(self.path).name
             if not f.exists():
@@ -278,15 +355,19 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/api/v3/contents/generations/tasks":
+        if self.path not in (VIDEO_TASKS, TTS_TASKS):
             return self.send_json(404, {"error": "not found"})
         if not self.authed():
             return self.send_json(401, {"error": "unauthorized"})
-        length = int(self.headers.get("Content-Length", 0))
         try:
+            length = int(self.headers.get("Content-Length", 0))
+            if self.path == TTS_TASKS and not 0 < length <= 32768:
+                return self.send_json(400, {"error": "expected a JSON body of at most 32768 bytes"})
             req = json.loads(self.rfile.read(length).decode())
         except Exception:
             return self.send_json(400, {"error": "invalid json"})
+        if self.path == TTS_TASKS:
+            return self.submit_narration(req)
         model = req.get("model", "wan2.2-i2v")
         if model not in RESOLUTIONS:
             return self.send_json(400, {"error": f"unknown model {model}"})
@@ -315,6 +396,22 @@ class Handler(BaseHTTPRequestHandler):
         }
         with tasks_lock:
             tasks[task_id] = task
+        save_tasks()
+        work_queue.put(task_id)
+        return self.send_json(200, {"id": task_id, "status": "queued"})
+
+    def submit_narration(self, req):
+        if not CFG.get("tts"):
+            return self.send_json(503, {"error": "narration is not configured"})
+        segments = req.get("segments") if isinstance(req, dict) else None
+        if (not isinstance(segments, list) or not 1 <= len(segments) <= TTS_MAX_SEGMENTS
+                or any(not isinstance(text, str) or not 1 <= len(text.strip()) <= TTS_MAX_CHARS
+                       for text in segments)):
+            return self.send_json(400, {"error": "segments must contain 1–12 nonempty strings of at most 250 characters each"})
+        task_id = "tts-" + uuid.uuid4().hex[:16]
+        with tasks_lock:
+            tasks[task_id] = {"id": task_id, "model": "qwen3-tts", "status": "queued",
+                              "segments": [text.strip() for text in segments], "created_at": int(time.time())}
         save_tasks()
         work_queue.put(task_id)
         return self.send_json(200, {"id": task_id, "status": "queued"})
