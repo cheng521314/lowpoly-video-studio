@@ -19,12 +19,14 @@ import os
 import queue
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -285,6 +287,39 @@ def worker():
         work_queue.task_done()
 
 
+REPO = HERE.parent
+FILE_LIMIT = 500 * 1024 * 1024
+FILE_API = "/api/v1/files/"
+PRIVATE_CONFIG = CONFIG_PATH.resolve()
+
+
+def repo_path(raw):
+    # Check Windows syntax before touching the filesystem (including UNC paths).
+    raw = raw.replace("\\", "/")
+    if raw.startswith("/") or ":" in raw or "\x00" in raw:
+        raise PermissionError
+    path = REPO
+    for part in raw.split("/"):
+        if part in ("", "."):
+            continue
+        if part.endswith((" ", ".")) or part.lower() == ".git" or Path(part).is_reserved():
+            raise PermissionError
+        path /= part
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue
+        if (stat.S_ISLNK(info.st_mode)
+                or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise PermissionError
+    # Resolve existing short-name aliases too, including those of private files.
+    path = path.resolve()
+    if (not path.is_relative_to(REPO) or path == PRIVATE_CONFIG
+            or any(part.lower() == ".git" for part in path.relative_to(REPO).parts)):
+        raise PermissionError
+    return path
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
@@ -303,7 +338,84 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return self.headers.get("Authorization") == f"Bearer {CFG['api_key']}"
 
+    def file_request(self, action):
+        if not self.authed():
+            return self.send_json(401, {"error": "unauthorized"})
+        try:
+            params = urllib.parse.parse_qs(self.path.partition("?")[2], keep_blank_values=True,
+                                           errors="strict", max_num_fields=8)
+            paths = params.get("path", [])
+            if len(paths) != 1 or (not paths[0] and action != "list"):
+                raise ValueError
+            path = repo_path(paths[0])
+            if action == "list":
+                rows = []
+                for item in path.iterdir():
+                    try:
+                        info = repo_path(item.relative_to(REPO).as_posix()).stat()
+                    except (PermissionError, FileNotFoundError):
+                        continue
+                    rows.append({"name": item.name, "size": info.st_size, "mtime": info.st_mtime,
+                                 "is_dir": stat.S_ISDIR(info.st_mode)})
+                return self.send_json(200, sorted(rows, key=lambda row: row["name"].casefold()))
+            if action == "upload":
+                return self.upload_file(path)
+            if not path.is_file():
+                raise FileNotFoundError
+            src = path.open("rb")
+        except PermissionError:
+            return self.send_json(403, {"error": "path denied"})
+        except (FileNotFoundError, NotADirectoryError):
+            return self.send_json(404, {"error": "not found"})
+        except (ValueError, IsADirectoryError):
+            return self.send_json(400, {"error": "invalid path or request"})
+        except OSError:
+            return self.send_json(500, {"error": "file operation failed"})
+
+        with src:
+            size = os.fstat(src.fileno()).st_size
+            if size > FILE_LIMIT:
+                return self.send_json(413, {"error": "file too large"})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            while size:
+                chunk = src.read(min(size, 1024 * 1024))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                size -= len(chunk)
+
+    def upload_file(self, path):
+        lengths = self.headers.get_all("Content-Length", [])
+        if (self.headers.get("Transfer-Encoding") or len(lengths) != 1
+                or not re.fullmatch(r"[0-9]{1,19}", lengths[0]) or path.is_dir()):
+            raise ValueError
+        size = int(lengths[0])
+        if size > FILE_LIMIT:
+            return self.send_json(413, {"error": "file too large"})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Publish only complete uploads. Close before replacing on Windows.
+        tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+        try:
+            with tmp:
+                remaining = size
+                while remaining:
+                    chunk = self.rfile.read(min(remaining, 1024 * 1024))
+                    if not chunk:
+                        raise ValueError
+                    tmp.write(chunk)
+                    remaining -= len(chunk)
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+        return self.send_json(200, {"ok": True, "size": size})
+
     def do_GET(self):
+        route = self.path.partition("?")[0]
+        if route in (FILE_API + "list", FILE_API + "download"):
+            return self.file_request(route.rsplit("/", 1)[1])
         if self.path == "/healthz":
             return self.send_json(200, {"ok": True})
         if not self.authed():
@@ -355,6 +467,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
+        if self.path.partition("?")[0] == FILE_API + "upload":
+            return self.file_request("upload")
         if self.path not in (VIDEO_TASKS, TTS_TASKS):
             return self.send_json(404, {"error": "not found"})
         if not self.authed():
