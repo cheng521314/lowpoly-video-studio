@@ -59,21 +59,38 @@ tasks_lock = threading.Lock()
 work_queue = queue.Queue()
 
 
+def discard_frame_data(task):
+    # Completed tasks need only the result URLs and metadata, not base64 input images.
+    for role in ("first_frame", "last_frame"):
+        if str(task.get(role, "")).startswith("data:"):
+            task.pop(role)
+
+
 def save_tasks():
     with tasks_lock:
-        TASKS_PATH.write_text(json.dumps(tasks, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", dir=TASKS_PATH.parent,
+                                          encoding="utf-8", delete=False)
+        try:
+            with tmp:
+                json.dump(tasks, tmp, ensure_ascii=False, indent=1)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tmp.name, TASKS_PATH)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
 
 
 def load_tasks():
     if TASKS_PATH.exists():
-        try:
-            tasks.update(json.loads(TASKS_PATH.read_text(encoding="utf-8")))
-            for t in tasks.values():
-                if t["status"] in ("queued", "running"):
-                    t["status"] = "failed"
-                    t["error"] = "service restarted while task was pending"
-        except Exception:
-            pass
+        # Fail closed on corrupt data instead of overwriting the only record.
+        with TASKS_PATH.open(encoding="utf-8") as src:
+            tasks.update(json.load(src))
+        for t in tasks.values():
+            if t["status"] in ("queued", "running"):
+                t["status"] = "failed"
+                t["error"] = "service restarted while task was pending"
+            if t["status"] in ("succeeded", "failed"):
+                discard_frame_data(t)
 
 
 def comfy(path, data=None, timeout=30):
@@ -282,7 +299,9 @@ def worker():
         except Exception as e:  # noqa: BLE001 - report to caller via task record
             task["status"] = "failed"
             task["error"] = str(e)[:2000]
-        task["finished_at"] = int(time.time())
+        with tasks_lock:
+            discard_frame_data(task)
+            task["finished_at"] = int(time.time())
         save_tasks()
         work_queue.task_done()
 
