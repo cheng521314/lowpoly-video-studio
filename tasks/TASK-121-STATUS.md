@@ -1,0 +1,11 @@
+# TASK-121 东北民间故事 EP03《五大仙争老大，狐狸跳起来赢了》
+
+## 首镜阻塞，成片待续
+
+- 核对任务指定的旧编号 EP02 分镜共 28 张，按原顺序归档到 episodes/五大仙争老大/分镜。
+- 已生成 episodes/五大仙争老大/ne03.srt。28 句按原文、314 个汉字计时，标点不计，每镜至少 1.8 秒，按 24 fps 对齐。计划时长 69.791667 秒，尚无成片可做切点验收。
+- 逐镜立体声音效初混保存在本机 __pycache__/121edit/fx.wav，48 kHz，峰值 −12.00 dBFS。场景音包括雪地脚步、人群、鸡狗、鼓、冰片和风声，尚未合成进视频。
+- 首镜以任务指定的 MiniMax H3、480×832、8 步、24 fps、无音轨提交。task-698360c306fa4493 在 65.30 秒失败。封装服务按原有流程启动 ComfyUI 后，以相同设置重试。task-6abdefda6b694b01 在 100.38 秒再次失败。两次均无首镜输出。过程日志为 __pycache__/task121-progress.jsonl。
+- 客户端两次报错均为 `<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>`。service/comfyui.log 记录 `Windows fatal exception: access violation`，重试时堆栈包含 PyTorch 的 torch.nn.Module convert/_apply。检查系统日志未发现此次故障同时间段的 Windows 资源耗尽事件 2004，暂未确认根因。
+- 封装服务 healthz 返回 HTTP 200，Lowpoly-Video-Studio 后台计划任务为 Running。ComfyUI 8188 无法连接，/free 无法调用。退出后测得可用内存 17.91 GiB、显存占用 1704 MiB。
+- 依仓库规则暂停。28 镜生成、ne03-sfx.mp4 合成及全片解码自检均待完成。
