@@ -14,3 +14,9 @@
 
 - 通过 Windows 计划任务 Lowpoly-Video-Studio 启动两项服务，确认 8188 接口正常且队列为空后再提交。第 1 镜 task-2568b38475294a0f 于 70.20 秒后返回 WinError 10061，仍无镜头文件。ComfyUI 日志再次报 Windows fatal exception: access violation，堆栈包含 ComfyUI-GGUF ops.py 第 58 行与 model_use_more_vram。
 - 故障后已通过同一计划任务恢复服务。封装服务 healthz 正常，ComfyUI 队列为 0，可用内存 16.91 GiB、显存占用 1510 MiB。生成仍暂停在首镜，待解决模型加载崩溃。
+
+## GPU 崩溃排查
+
+- 原任务 GPU 推理在 GGUF 权重设备迁移时反复触发 Windows access violation。动态显存关闭、异步迁移关闭、临时运行库替换和 CUDA 分配器切换均未通过首镜。CPU 编码曾用于定位故障，按用户要求已撤回，保留原 GPU 配置。
+- 写时复制映射试验 task-64248326223848ed 在 UnetLoaderGGUF 报 WinError 1455（页面文件太小，无法完成操作）。该次观测 C 盘仅余约 2.1 GiB，唯一分页文件在 C 盘，D 盘约余 60 GiB。1455 是已确认的阻塞，尚不能据此断定先前 access violation 的根因。当前进程无管理员权限，未更改系统分页文件。
+- GGUF 加载器、便携 Python 运行库以及 ComfyUI 启动参数均已恢复试验前版本。恢复服务后 ComfyUI 队列为零，封装服务正常。首镜无输出，ne03.srt 及音效初混仍在，28 镜与成片验收待续。
