@@ -1,5 +1,16 @@
 # TASK-121 东北民间故事 EP03《五大仙争老大，狐狸跳起来赢了》
 
+## CP1 成片交付与验收
+
+- 重启后 Windows 识别 C 盘系统管理分页文件及 D 盘 32768 MiB 分页文件，提交上限升至 73.93 GiB。首镜 task-e973f50adfbd458a 使用原 GPU 配置在 196.83 秒内完成。全批次采样到的最大提交内存为 58.189 GiB，C 盘当时空余 10.426 GiB。上次 C 盘扩容试验的上限为 51.468 GiB。此次模型加载、采样和 VAE 解码均完成，批次未再崩溃。内存采样日志保留在本机 __pycache__/task121-post-reboot.csv。
+- MiniMax H3 原配置 480×832、8 步、24 fps，无源音轨。28 镜均为 73 帧并逐镜通过解码。第 11 镜补拍保留「比一场！」，第 21 镜补拍让冰片清晰可辨，采用 task-e13fa9243ba44bdd 和 task-01747d84ba484ecb。其他原有提示框抽查保留。[28 镜中帧预览](TASK-121-preview.jpg)
+- episodes/五大仙争老大/ne03-sfx.mp4 共 98506885 字节，Lanczos 放大、轻锐化、硬切，H.264 CRF20，1080×1920，24 fps，1675 帧，69.791667 秒。FFmpeg 完整解码零错误，无烧录字幕、无旁白。
+- 逐镜铺设雪地脚步、争吵声、鸡狗、鼓、冰片、欢呼与风声。录音来源包括 Mixkit [雪地](https://mixkit.co/free-sound-effects/discover/snow/)、[鸡叫](https://mixkit.co/free-sound-effects/discover/chicken/)、[冰块](https://mixkit.co/free-sound-effects/discover/ice/)和[鼓](https://mixkit.co/free-sound-effects/discover/drum/)。AAC 48 kHz 双声道音轨与视频同长，峰值 −12.06 dBFS，逐镜 RMS −39.55 至 −28.49 dBFS。
+- episodes/五大仙争老大/ne03.srt 共 28 条，逐句匹配原文且与切点一致。成片和字幕按标题硬链接归档，文件接口下载均 HTTP 200，逐字节匹配。
+- 两队列空闲后 ComfyUI POST /free 返回 200。可用内存 7.03 → 19.90 GiB，显存占用 13579 → 977 MiB，封装服务 healthz 200。
+
+## 历史排查记录
+
 ## 首镜阻塞，成片待续
 
 - 核对任务指定的旧编号 EP02 分镜共 28 张，按原顺序归档到 episodes/五大仙争老大/分镜。
