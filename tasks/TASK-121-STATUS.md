@@ -9,3 +9,8 @@
 - 客户端两次报错均为 `<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>`。service/comfyui.log 记录 `Windows fatal exception: access violation`，重试时堆栈包含 PyTorch 的 torch.nn.Module convert/_apply。检查系统日志未发现此次故障同时间段的 Windows 资源耗尽事件 2004，暂未确认根因。
 - 封装服务 healthz 返回 HTTP 200，Lowpoly-Video-Studio 后台计划任务为 Running。ComfyUI 8188 无法连接，/free 无法调用。退出后测得可用内存 17.91 GiB、显存占用 1704 MiB。
 - 依仓库规则暂停。28 镜生成、ne03-sfx.mp4 合成及全片解码自检均待完成。
+
+## 手动启动后复试
+
+- 通过 Windows 计划任务 Lowpoly-Video-Studio 启动两项服务，确认 8188 接口正常且队列为空后再提交。第 1 镜 task-2568b38475294a0f 于 70.20 秒后返回 WinError 10061，仍无镜头文件。ComfyUI 日志再次报 Windows fatal exception: access violation，堆栈包含 ComfyUI-GGUF ops.py 第 58 行与 model_use_more_vram。
+- 故障后已通过同一计划任务恢复服务。封装服务 healthz 正常，ComfyUI 队列为 0，可用内存 16.91 GiB、显存占用 1510 MiB。生成仍暂停在首镜，待解决模型加载崩溃。
