@@ -29,6 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -309,10 +310,13 @@ def worker():
 FILE_ROOTS = {
     "repo": HERE.parent,
     "videoedit": Path("E:/aiWork/微信公众号/视频编辑"),
+    "theater": Path("E:/aiWork/火柴人视频制作/火柴人剧场"),
 }
 FILE_LIMIT = 500 * 1024 * 1024
 FILE_API = "/api/v1/files/"
 PRIVATE_CONFIG = CONFIG_PATH.resolve()
+FILE_MUTATIONS = ("mkdir", "move", "delete")
+file_write_lock = threading.Lock()
 
 
 def file_path(root, raw):
@@ -342,6 +346,21 @@ def file_path(root, raw):
     return path
 
 
+def mutation_path(root, raw):
+    path = file_path(root, raw)
+    if (path == root or PRIVATE_CONFIG.is_relative_to(path)
+            or path.relative_to(root).parts[0].casefold() == ".trash"):
+        raise PermissionError
+    return path
+
+
+def move_without_overwrite(source, target):
+    if target.exists() or target.is_symlink():
+        raise FileExistsError
+    # On Windows rename also rejects an existing destination atomically.
+    source.rename(target)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
@@ -360,19 +379,66 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return self.headers.get("Authorization") == f"Bearer {CFG['api_key']}"
 
+    def mutate_file(self, action, root_name, root, params):
+        fields = ("from", "to") if action == "move" else ("path",)
+        if any(len(params.get(field, [])) != 1 or not params[field][0] for field in fields):
+            raise ValueError
+        raw = {field: params[field][0] for field in fields}
+        now = datetime.now().astimezone()
+        self.log_message("file_write %s", json.dumps(
+            dict(time=now.isoformat(), action=action, root=root_name, **raw),
+            ensure_ascii=False))
+        with file_write_lock:
+            paths = [mutation_path(root, raw[field]) for field in fields]
+            source = paths[0]
+            if action == "mkdir":
+                source.mkdir(parents=True, exist_ok=True)
+            else:
+                if not source.exists():
+                    raise FileNotFoundError
+                if action == "move":
+                    target = paths[1]
+                    if target.exists():
+                        raise FileExistsError
+                    if source.is_dir() and target.is_relative_to(source):
+                        return self.send_json(409, {"error": "cannot move a directory into itself"})
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    move_without_overwrite(source, target)
+                else:
+                    if source.is_dir() and any(source.iterdir()):
+                        return self.send_json(409, {"error": "directory is not empty"})
+                    relative = source.relative_to(root)
+                    trash = Path(".trash") / now.date().isoformat() / relative
+                    target = file_path(root, trash.as_posix())
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    counter = 0
+                    while True:
+                        try:
+                            move_without_overwrite(source, target)
+                            break
+                        except FileExistsError:
+                            counter += 1
+                            stamp = now.strftime("%H%M%S%f")
+                            dest = trash.with_name(f"{trash.stem}-{stamp}-{counter}{trash.suffix}")
+                            target = file_path(root, dest.as_posix())
+                    raw["trash_path"] = target.relative_to(root).as_posix()
+        return self.send_json(200, {"ok": True, "root": root_name, **raw})
+
     def file_request(self, action):
         if not self.authed():
             return self.send_json(401, {"error": "unauthorized"})
         try:
             params = urllib.parse.parse_qs(self.path.partition("?")[2], keep_blank_values=True,
                                            errors="strict", max_num_fields=8)
+            roots = params.get("root", ["repo"])
+            if len(roots) != 1 or roots[0] not in FILE_ROOTS:
+                return self.send_json(400, {"error": "expected one root: " + ", ".join(FILE_ROOTS)})
+            root = FILE_ROOTS[roots[0]]
+            if action in FILE_MUTATIONS:
+                return self.mutate_file(action, roots[0], root, params)
             paths = params.get("path", [])
             if len(paths) != 1 or (not paths[0] and action != "list"):
                 raise ValueError
-            roots = params.get("root", ["repo"])
-            if len(roots) != 1 or roots[0] not in FILE_ROOTS:
-                return self.send_json(400, {"error": "expected one root: repo or videoedit"})
-            root = FILE_ROOTS[roots[0]]
             path = file_path(root, paths[0])
             if action == "list":
                 rows = []
@@ -391,7 +457,11 @@ class Handler(BaseHTTPRequestHandler):
             src = path.open("rb")
         except PermissionError:
             return self.send_json(403, {"error": "path denied"})
-        except (FileNotFoundError, NotADirectoryError):
+        except (FileExistsError, NotADirectoryError):
+            if action in FILE_MUTATIONS:
+                return self.send_json(409, {"error": "destination or parent path conflicts"})
+            return self.send_json(404, {"error": "not found"})
+        except FileNotFoundError:
             return self.send_json(404, {"error": "not found"})
         except (ValueError, IsADirectoryError):
             return self.send_json(400, {"error": "invalid path or request"})
@@ -433,7 +503,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError
                     tmp.write(chunk)
                     remaining -= len(chunk)
-            os.replace(tmp.name, path)
+            with file_write_lock:
+                os.replace(tmp.name, path)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
         return self.send_json(200, {"ok": True, "size": size})
@@ -493,8 +564,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path.partition("?")[0] == FILE_API + "upload":
-            return self.file_request("upload")
+        route = self.path.partition("?")[0]
+        if route in tuple(FILE_API + action for action in ("upload", *FILE_MUTATIONS)):
+            return self.file_request(route.rsplit("/", 1)[1])
         if self.path not in (VIDEO_TASKS, TTS_TASKS):
             return self.send_json(404, {"error": "not found"})
         if not self.authed():
